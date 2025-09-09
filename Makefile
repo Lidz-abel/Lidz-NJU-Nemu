@@ -1,5 +1,5 @@
-STUID = 231220000
-STUNAME = 张三
+STUID = 241240041 
+STUNAME = 李东泽 
 
 # DO NOT modify the following code!!!
 
