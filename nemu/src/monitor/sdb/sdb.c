@@ -54,6 +54,8 @@ static int cmd_q(char *args) {
 
 static int cmd_help(char *args);
 
+static int cmd_si(char *args);
+
 static struct {
   const char *name;
   const char *description;
@@ -64,7 +66,7 @@ static struct {
   { "q", "Exit NEMU", cmd_q },
 
   /* TODO: Add more commands */
-
+  {"si", "Step through the program execution for N instructions (default 1)", cmd_si},
 };
 
 #define NR_CMD ARRLEN(cmd_table)
@@ -89,6 +91,24 @@ static int cmd_help(char *args) {
     }
     printf("Unknown command '%s'\n", arg);
   }
+  return 0;
+}
+
+static int cmd_si(char*args){
+  int step=1;
+  if(args!=NULL){
+    char*step_str=strtok(args," ");
+    if(step_str!=NULL){
+      step=atoi(step_str);
+    }
+
+    //extra argument
+    char*extra_arg=strtok(NULL," ");
+    if(extra_arg!=NULL){
+     // printf("Extra argument: %s\n",extra_arg);
+    }
+  }
+  cpu_exec(step);
   return 0;
 }
 
