@@ -18,7 +18,7 @@
 #include <readline/readline.h>
 #include <readline/history.h>
 #include "sdb.h"
-
+extern word_t vaddr_read(vaddr_t addr, int len);
 static int is_batch_mode = false;
 
 void init_regex();
@@ -43,7 +43,7 @@ static char* rl_gets() {
 }
 
 static int cmd_c(char *args) {
-  cpu_exec(-1);
+  cpu_exec(-1);//why -1??
   return 0;
 }
 
@@ -115,14 +115,19 @@ static int cmd_si(char*args){
     if(step_str!=NULL){
       step=atoi(step_str);
     }
+    if(step<=0){
+      printf("Invalid Input\n");
+      step=1;
+    }
 
     //extra argument
     char*extra_arg=strtok(NULL," ");
     if(extra_arg!=NULL){
      // printf("Extra argument: %s\n",extra_arg);
     }
+    cpu_exec(step);
   }
-  cpu_exec(step);
+  cpu_exec(1);//default by 1
   return 0;
 }
 
@@ -139,11 +144,36 @@ static int cmd_info(char*args){
 }
 
 static int cmd_x(char*args){
-  return 0;
+  if(args!=NULL){
+    char*arg=strtok(args," ");
+    int N=0;
+    bool succe=false;
+    vaddr_t addr=0;
+    sscanf(arg, "%d", &N);
+    arg=strtok(NULL," ");
+    addr=expr(arg,&succe);
+    if(!succe)return -1;
+    for(int i=0;i<N;i++){
+      printf("0x%x  :  0x%x\n",addr, vaddr_read(addr, 4));
+      addr += 4;
+    }
+    return 0;
+  }
+  return -1;
 }
 
 static int cmd_p(char*args){
-  return 0;
+  if(args==NULL){
+    Log("Please input a expression\n");
+    return 0;
+  }
+  else{
+    bool succe=false;
+    word_t value=expr(args,&succe);
+    if(!succe)return -1;
+    printf("Value: 0x%x\n",value);
+    return 0;   
+  }
 }
 
 static int cmd_w(char*args){
