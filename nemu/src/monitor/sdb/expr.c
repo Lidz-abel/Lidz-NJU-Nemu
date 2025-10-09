@@ -81,10 +81,10 @@ void init_regex() {
 
 typedef struct token {
   int type;
-  char str[64];
+  char str[32];
 } Token;
 
-static Token tokens[32] __attribute__((used)) = {};//myCode64
+static Token tokens[128] __attribute__((used)) = {};//myCode64
 static int nr_token __attribute__((used))  = 0;
 
 static bool make_token(char *e) {
@@ -112,36 +112,13 @@ static bool make_token(char *e) {
          * of tokens, some extra actions should be performed.
          */
 
-        switch (rules[i].token_type) {
-          case TK_NOTYPE:break;
-          case TK_EQ:
-          case HEX_NUM:
-          case DEC_NUM:
-          case NEQ:
-          case AND:
-          case OR:
-          case RIGHT_SHIFT:
-          case LEFT_SHIFT:
-          case REG:
-          case DEREF:
-          case '+':
-          case '/':
-          case '%':
-          case '*':
-          case '(':
-          case ')':
-          case '-':
 
+         if(rules[i].token_type!=TK_NOTYPE){ 
           tokens[nr_token].type = rules[i].token_type;
           strncpy(tokens[nr_token].str, substr_start, substr_len);
           tokens[nr_token].str[substr_len] = '\0';
           nr_token ++;
-          break;  
-
-          default: 
-          printf("UNKNOWN TOKEN TYPE: %d\n", rules[i].token_type); 
-          return false;
-        }
+         }
 
         break;
       }
@@ -199,7 +176,7 @@ int get_op(int p,int q){
   memset(priority,0,sizeof(priority));
   while(index<=q){
     if(tokens[index].type=='(')flag++;
-    if(tokens[index].type==')')flag--;
+    else if(tokens[index].type==')')flag--;
     if(flag==0){
       if(tokens[index].type==AND||tokens[index].type==OR){priority[0]=index+1;return index;}
       else if(tokens[index].type==TK_EQ||tokens[index].type==NEQ)priority[1]=index+1;
@@ -228,12 +205,10 @@ word_t evalu(int p,int q){
     int value=0;
     switch(tokens[p].type){
       case REG://now we dont deal this
-      return 0;
       break;
       case DEC_NUM:sscanf(tokens[p].str,"%d",&value);return value;break;
       case HEX_NUM:sscanf(tokens[p].str,"%x",&value);return value;break;
       default:Log("Shoule be a number");assert(0);
-      return 0;
       break;
     }
   }
@@ -246,7 +221,7 @@ word_t evalu(int p,int q){
       case NEG:return -evalu(op+1,q);break;
       case DEREF:return 0;//fanhui1duiyingde1
       break;
-      default:return 0;break;
+      default:break;
   }
   int value1=evalu(p,op-1);
   int value2=evalu(op+1,q);
@@ -267,10 +242,10 @@ word_t evalu(int p,int q){
     case TK_EQ:return value1==value2;break;
     case NEQ:return value1!=value2;break;
     default:Log("Invalid operator");assert(0);
-    return 0;
     break;
    }
   }
+  return 0;
 }
 
 word_t expr(char *e, bool *success) {
