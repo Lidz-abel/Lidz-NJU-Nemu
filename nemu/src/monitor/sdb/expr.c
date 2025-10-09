@@ -84,7 +84,7 @@ typedef struct token {
   char str[64];
 } Token;
 
-static Token tokens[128] __attribute__((used)) = {};//myCode64
+static Token tokens[32] __attribute__((used)) = {};//myCode64
 static int nr_token __attribute__((used))  = 0;
 
 static bool make_token(char *e) {
