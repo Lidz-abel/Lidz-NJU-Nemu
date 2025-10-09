@@ -56,6 +56,15 @@ static int cmd_help(char *args);
 
 static int cmd_si(char *args);
 
+static int cmd_info(char *args);
+
+static int cmd_x(char *args);
+
+static int cmd_p(char *args);
+
+static int cmd_w(char *args);
+
+static int cmd_d(char *args);
 static struct {
   const char *name;
   const char *description;
@@ -67,6 +76,11 @@ static struct {
 
   /* TODO: Add more commands */
   {"si", "Step through the program execution for N instructions (default 1)", cmd_si},
+  {"info", "Information reg or watching", cmd_info},
+  {"x", "Scan the memory for N 4words in hex",cmd_x},
+  {"p", "caculate the value of a expression",cmd_p},
+  {"w", "set a watchpoint",cmd_w},
+  {"d","delete a watchpoint",cmd_d},
 };
 
 #define NR_CMD ARRLEN(cmd_table)
@@ -109,6 +123,34 @@ static int cmd_si(char*args){
     }
   }
   cpu_exec(step);
+  return 0;
+}
+
+static int cmd_info(char*args){
+  if(args!=NULL){
+    char*arg=strtok(args," ");
+    if(strcmp(arg,"r")==0){
+      isa_reg_display();
+    }else if(strcmp(arg,"w")==0){
+      
+    }
+  }
+  return 0;
+}
+
+static int cmd_x(char*args){
+  return 0;
+}
+
+static int cmd_p(char*args){
+  return 0;
+}
+
+static int cmd_w(char*args){
+  return 0;
+}
+
+static int cmd_d(char*args){
   return 0;
 }
 
