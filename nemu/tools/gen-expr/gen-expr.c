@@ -30,8 +30,6 @@ static char *code_format =
 "  return 0; "
 "}";
 
-static void gen_num(void);
-static void gen_operator(void);
 static void gen_expr(int depth);
 static void gen_rand_expr(void);
 
@@ -76,22 +74,7 @@ static void gen_expr(int depth) {
     }
 }
 
-static void gen_num() {
-    char num_str[32];
-    if (rand() % 3 == 0) {
-        // 十六进制数字
-        sprintf(num_str, "0x%x", rand() % 256);
-    } else {
-        // 十进制数字
-        sprintf(num_str, "%u", (unsigned)(rand() % 100 + 1)); // 1-100，避免0
-    }
-    strcat(buf, num_str);
-}
 
-static void gen_operator() {
-    char* ops[] = {"+", "-", "*","/"};  // 避免除法，防止除0
-    strcat(buf, ops[rand() % 4]);
-}
 
 int main(int argc, char *argv[]) {
   int seed = time(0);

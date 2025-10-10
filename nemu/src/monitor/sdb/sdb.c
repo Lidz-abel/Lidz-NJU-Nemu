@@ -171,7 +171,7 @@ static int cmd_p(char*args){
     bool succe=false;
     word_t value=expr(args,&succe);
     if(!succe)return -1;
-    printf("Value: 0x%x\n",value);
+    printf("%d\n",value);
     return 0;   
   }
 }
