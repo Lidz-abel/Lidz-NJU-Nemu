@@ -30,5 +30,17 @@ void isa_reg_display() {
 }
 
 word_t isa_reg_str2val(const char *s, bool *success) {
-  return 0;
+  //to get reg s's value and set success true
+  int res=-1;
+  if(strcmp(s+1,"pc")==0)return cpu.pc;
+  for(int i=0;i<32;i++){
+    if(strcmp(s+1,regs[i])==0){
+      res=gpr(i);
+      *success=true;
+      return res;
+    }
+  }
+  Assert(res<0,"Invalid register name");
+  printf("there is a mistake in reg.c,,cant fin the register");
+  return res;
 }

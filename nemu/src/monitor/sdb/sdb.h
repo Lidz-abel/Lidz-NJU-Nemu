@@ -20,4 +20,8 @@
 
 word_t expr(char *e, bool *success);
 
+
+void wp_display();
+void add_watchp(char *expr);
+void delete_watchPoint(int index);
 #endif

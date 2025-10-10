@@ -137,7 +137,7 @@ static int cmd_info(char*args){
     if(strcmp(arg,"r")==0){
       isa_reg_display();
     }else if(strcmp(arg,"w")==0){
-      
+      wp_display();
     }
   }
   return 0;
@@ -177,10 +177,14 @@ static int cmd_p(char*args){
 }
 
 static int cmd_w(char*args){
+  add_watchp(args);
   return 0;
 }
 
 static int cmd_d(char*args){
+  int index=0;
+  sscanf(args,"%d",&index);
+  delete_watchPoint(index);
   return 0;
 }
 
@@ -233,3 +237,4 @@ void init_sdb() {
   /* Initialize the watchpoint pool. */
   init_wp_pool();
 }
+
