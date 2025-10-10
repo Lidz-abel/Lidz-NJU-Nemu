@@ -219,7 +219,9 @@ word_t evalu(int p,int q){
     int op=get_op(p,q);
     switch(tokens[op].type){
       case NEG:return -evalu(op+1,q);break;
-      case DEREF:return 0;//fanhui1duiyingde1
+      case DEREF:
+      bool su=false;
+      return isa_reg_str2val(tokens[op+1].str,&su);//fanhui1duiyingde1
       break;
       default:break;
   }
