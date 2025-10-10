@@ -49,6 +49,7 @@ static int cmd_c(char *args) {
 
 
 static int cmd_q(char *args) {
+  exit(0);
   return -1;
 }
 
@@ -120,7 +121,7 @@ static int cmd_si(char*args){
       step=1;
     }
 
-    //extra argument
+    // if you extra argument
     char*extra_arg=strtok(NULL," ");
     if(extra_arg!=NULL){
      // printf("Extra argument: %s\n",extra_arg);
