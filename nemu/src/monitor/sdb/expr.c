@@ -19,7 +19,7 @@
  * Type 'man regex' for more information about POSIX regex functions.
  */
 #include <regex.h>
-
+extern word_t vaddr_read(vaddr_t addr, int len);
 enum {
   TK_NOTYPE = 256, TK_EQ,
   DEC_NUM,HEX_NUM,NEQ,AND,OR,RIGHT_SHIFT,LEFT_SHIFT,NEG,REG,DEREF,
@@ -220,8 +220,7 @@ word_t evalu(int p,int q){
     switch(tokens[op].type){
       case NEG:return -evalu(op+1,q);break;
       case DEREF:
-      bool su=false;
-      return isa_reg_str2val(tokens[op+1].str,&su);//fanhui1duiyingde1
+      return vaddr_read(evalu(op+1,q),4);//fanhui1duiyingde1
       break;
       default:break;
   }
