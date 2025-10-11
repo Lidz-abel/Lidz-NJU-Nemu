@@ -173,6 +173,7 @@ static int cmd_p(char*args){
     word_t value=expr(args,&succe);
     if(!succe){
       printf("Error:Invalid Expreesion\n");
+      return -1;
     }
     printf("%d\n",value);
     return 0;   
