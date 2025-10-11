@@ -34,8 +34,8 @@ word_t isa_reg_str2val(const char *s, bool *success) {
   int res=-1;
   *success=false;
   if(strcmp(s+1,"pc")==0){
+    *success=true;
     return cpu.pc;
-    //*success=true;
   }
   for(int i=0;i<32;i++){
     if(strcmp(s+1,regs[i])==0){
