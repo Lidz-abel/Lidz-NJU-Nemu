@@ -223,7 +223,7 @@ word_t evalu(int p,int q){
       case DEREF:
       word_t ad=evalu(op+1,q);
       if(ad>=0x80000000&&ad<=0x87ffffff)return vaddr_read(ad,4);
-      return 0;
+      return -1;
       break;
       default:break;
   }
