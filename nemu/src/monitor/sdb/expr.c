@@ -208,7 +208,7 @@ word_t evalu(int p,int q){
       word_t val= isa_reg_str2val(tokens[p].str,&f);
       if(!f){
         Log("Invalid register");
-        assert(0);
+        return 0;
       }
       return val;
       break;
