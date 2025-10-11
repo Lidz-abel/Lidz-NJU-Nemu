@@ -116,7 +116,7 @@ static bool make_token(char *e) {
          if(rules[i].token_type!=TK_NOTYPE){ 
           tokens[nr_token].type = rules[i].token_type;
           strncpy(tokens[nr_token].str, substr_start, substr_len);
-          tokens[nr_token].str[substr_len] = '\0';
+          //tokens[nr_token].str[substr_len] = '\0';
           nr_token ++;
          }
 
@@ -227,8 +227,9 @@ word_t evalu(int p,int q){
       case NEG:return -evalu(op+1,q);break;
       case DEREF:
       word_t ad=evalu(op+1,q);
-      if(ad>=0x80000000&&ad<=0x87ffffff)return vaddr_read(ad,4);
-      return -1;
+      //if(ad>=0x80000000&&ad<=0x87ffffff)
+      return vaddr_read(ad,4);
+      //return -1;
       break;
       default:break;
   }
