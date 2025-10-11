@@ -84,7 +84,7 @@ typedef struct token {
 
 
 
-static Token tokens[256] __attribute__((used)) = {};
+static Token tokens[1024] __attribute__((used)) = {};
 static int nr_token __attribute__((used))  = 0;
 
 
