@@ -81,7 +81,7 @@ typedef struct token {
   char str[128];
 } Token;
 
-static Token tokens[128] __attribute__((used)) = {};//myCode64
+static Token tokens[256] __attribute__((used)) = {};
 static int nr_token __attribute__((used))  = 0;
 
 static bool make_token(char *e) {
@@ -211,7 +211,8 @@ word_t evalu(int p,int q){
       break;
       case DEC_NUM:sscanf(tokens[p].str,"%d",&value);return value;break;
       case HEX_NUM:sscanf(tokens[p].str,"%x",&value);return value;break;
-      default:Log("Shoule be a number");assert(0);
+      default:Log("Shoule be a number");return 0;//shoould be a number
+      
       break;
     }
   }
