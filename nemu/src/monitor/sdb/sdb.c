@@ -175,7 +175,7 @@ static int cmd_p(char*args){
       printf("Error:Invalid Expreesion\n");
       return -1;
     }
-    printf("%d\n",value);
+    printf("%u\n",value);
     return 0;   
   }
 }
