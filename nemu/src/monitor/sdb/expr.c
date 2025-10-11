@@ -81,8 +81,12 @@ typedef struct token {
   char str[128];
 } Token;
 
+
+
 static Token tokens[256] __attribute__((used)) = {};
 static int nr_token __attribute__((used))  = 0;
+
+
 
 static bool make_token(char *e) {
   int position = 0;
@@ -148,6 +152,8 @@ static bool make_token(char *e) {
 }
 
 
+
+
 static bool check_parenthesis(int p,int q) {
   if(tokens[p].type!='('||tokens[q].type!=')'){
     return false;
@@ -164,6 +170,9 @@ static bool check_parenthesis(int p,int q) {
   if(res==0)return true;
   return false;
 }
+
+
+
 
 
 int get_op(int p,int q){
@@ -184,12 +193,31 @@ int get_op(int p,int q){
     }
     index--;
   }
+ index=p;
+ flag=0;
+  while(index<=q){
+    if(tokens[index].type=='(')flag++;
+    else if(tokens[index].type==')')flag--;
+    if(flag==0){
+      if(tokens[index].type==AND||tokens[index].type==OR){priority[0]=index+1;return index;}
+      else if(tokens[index].type==TK_EQ||tokens[index].type==NEQ)priority[1]=index+1;
+      else if(tokens[index].type==LEFT_SHIFT||tokens[index].type==RIGHT_SHIFT)priority[2]=index+1;
+      else if(tokens[index].type=='+'||tokens[index].type=='-')priority[3]=index+1;
+      else if(tokens[index].type=='*'||tokens[index].type=='/'||tokens[index].type=='%')priority[4]=index+1;
+    }
+    index++;
+  }
+
+
   for(int i=0;i<6;i++){
     if(priority[i]>0)return priority[i]-1;
   }
   Log("OP cant be found");//assert(0);
   return 1;
 }
+
+
+
 
 /************************************/
 
@@ -257,6 +285,9 @@ word_t evalu(int p,int q){
   return 0;
 }
 
+
+
+
 word_t expr(char *e, bool *success) {
   memset(tokens,0,sizeof(tokens));
   if (!make_token(e)) {
@@ -268,6 +299,5 @@ word_t expr(char *e, bool *success) {
   word_t result=0;
   result=evalu(0,nr_token-1);
   *success=true;
-
   return result;
 }
