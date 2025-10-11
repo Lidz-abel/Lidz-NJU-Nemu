@@ -20,7 +20,6 @@
  */
 #include <regex.h>
 extern word_t vaddr_read(vaddr_t addr, int len);
-bool f=false;
 enum {
   TK_NOTYPE = 256, TK_EQ,
   DEC_NUM,HEX_NUM,NEQ,AND,OR,RIGHT_SHIFT,LEFT_SHIFT,NEG,REG,DEREF,
@@ -205,8 +204,8 @@ word_t evalu(int p,int q){
     int value=0;
     switch(tokens[p].type){
       case REG://add more code to deal with register
+      bool f=false;
       return isa_reg_str2val(tokens[p].str,&f);
-      break;
       break;
       case DEC_NUM:sscanf(tokens[p].str,"%d",&value);return value;break;
       case HEX_NUM:sscanf(tokens[p].str,"%x",&value);return value;break;
@@ -240,7 +239,7 @@ word_t evalu(int p,int q){
     return value1%value2;break;
     case LEFT_SHIFT:return value1<<value2;break;
     case RIGHT_SHIFT:return value1>>value2;break;
-    case AND:return value1&value2;break;
+    case AND:return value1&&value2;break;
     case OR:return value1|value2;break;
     case TK_EQ:return value1==value2;break;
     case NEQ:return value1!=value2;break;
