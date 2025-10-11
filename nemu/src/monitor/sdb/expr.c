@@ -221,7 +221,9 @@ word_t evalu(int p,int q){
     switch(tokens[op].type){
       case NEG:return -evalu(op+1,q);break;
       case DEREF:
-      return vaddr_read(evalu(op+1,q),4);//fanhui1duiyingde1
+      word_t ad=evalu(op+1,q);
+      if(ad>=0x80000000&&ad<=0xffffffff)return vaddr_read(ad,4);
+      return 0;
       break;
       default:break;
   }
