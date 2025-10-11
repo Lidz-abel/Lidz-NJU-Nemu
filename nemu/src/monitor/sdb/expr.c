@@ -194,7 +194,7 @@ int get_op(int p,int q){
 
 /************************************/
 
-word_t evalu(int p,int q,bool*success){
+word_t evalu(int p,int q){
   if(p>q){
     Log("Invalid Input");
     assert(0);
@@ -214,28 +214,28 @@ word_t evalu(int p,int q,bool*success){
     }
   }
 
-  else if(check_parenthesis(p,q))return evalu(p+1,q-1,success);
+  else if(check_parenthesis(p,q))return evalu(p+1,q-1);
 
   else{
     int op=get_op(p,q);
     switch(tokens[op].type){
-      case NEG:return -evalu(op+1,q,success);break;
+      case NEG:return -evalu(op+1,q);break;
       case DEREF:
-      return vaddr_read(evalu(op+1,q,success),4);//fanhui1duiyingde1
+      return vaddr_read(evalu(op+1,q),4);//fanhui1duiyingde1
       break;
       default:break;
   }
-  int value1=evalu(p,op-1,success);
-  int value2=evalu(op+1,q,success);
+  int value1=evalu(p,op-1);
+  int value2=evalu(op+1,q);
   switch(tokens[op].type){
     case '+':return value1+value2;break;
     case '-':return value1-value2;break;
     case '*':return value1*value2;break;
     case '/':
-    if(value2==0){Log("Divide by zero");success=false;return 0;}
+    if(value2==0){Log("Divide by zero");return 0;}
     return value1/value2;break;
     case '%':
-    if(value2==0){Log("Invalid Modulies");success=false;return 0;}
+    if(value2==0){Log("Invalid Modulies");return 0;}
     return value1%value2;break;
     case LEFT_SHIFT:return value1<<value2;break;
     case RIGHT_SHIFT:return value1>>value2;break;
@@ -247,7 +247,6 @@ word_t evalu(int p,int q,bool*success){
     break;
    }
   }
-  (*success)=true;
   return 0;
 }
 
@@ -259,6 +258,8 @@ word_t expr(char *e, bool *success) {
     return 0;
   }
   word_t result=0;
-  result=evalu(0,nr_token-1,success);
+  result=evalu(0,nr_token-1);
+  *success=true;
+
   return result;
 }
