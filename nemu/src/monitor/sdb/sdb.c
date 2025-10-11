@@ -49,7 +49,7 @@ static int cmd_c(char *args) {
 
 
 static int cmd_q(char *args) {
-  exit(0);
+  nemu_state.state=NEMU_QUIT;
   return -1;
 }
 
@@ -173,7 +173,7 @@ static int cmd_p(char*args){
     word_t value=expr(args,&succe);
     if(!succe){
       printf("Error:Invalid Expreesion\n");
-      return 0;
+      return -1;
     }
     printf("%d\n",value);
     return 0;   
