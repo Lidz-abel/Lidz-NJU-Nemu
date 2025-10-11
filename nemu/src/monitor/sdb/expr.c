@@ -167,11 +167,11 @@ static bool check_parenthesis(int p,int q) {
 
 
 int get_op(int p,int q){
-  int index=q;
+  int index=p;
   int flag=0;
   int priority[10];
   memset(priority,0,sizeof(priority));
-  while(index>=p){
+  while(index<=q){
     if(tokens[index].type=='(')flag++;
     else if(tokens[index].type==')')flag--;
     if(flag==0){
@@ -182,7 +182,7 @@ int get_op(int p,int q){
       else if(tokens[index].type=='*'||tokens[index].type=='/'||tokens[index].type=='%')priority[4]=index+1;
       else if(tokens[index].type==NEG||tokens[index].type==DEREF)priority[5]=index+1;
     }
-    index--;
+    index++;
   }
   for(int i=0;i<6;i++){
     if(priority[i]>0)return priority[i]-1;
