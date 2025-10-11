@@ -81,7 +81,7 @@ void init_regex() {
 
 typedef struct token {
   int type;
-  char str[32];
+  char str[128];
 } Token;
 
 static Token tokens[128] __attribute__((used)) = {};//myCode64
@@ -205,7 +205,12 @@ word_t evalu(int p,int q){
     switch(tokens[p].type){
       case REG://add more code to deal with register
       bool f=false;
-      return isa_reg_str2val(tokens[p].str,&f);
+      word_t val= isa_reg_str2val(tokens[p].str,&f);
+      if(!f){
+        Log("Invalid register");
+        assert(0);
+      }
+      return val;
       break;
       case DEC_NUM:sscanf(tokens[p].str,"%d",&value);return value;break;
       case HEX_NUM:sscanf(tokens[p].str,"%x",&value);return value;break;

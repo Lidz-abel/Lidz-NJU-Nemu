@@ -32,7 +32,11 @@ void isa_reg_display() {
 word_t isa_reg_str2val(const char *s, bool *success) {
   //to get reg s's value and set success true
   int res=-1;
-  if(strcmp(s+1,"pc")==0)return cpu.pc;
+  *success=false;
+  if(strcmp(s+1,"pc")==0){
+    return cpu.pc;
+    *success=true;
+  }
   for(int i=0;i<32;i++){
     if(strcmp(s+1,regs[i])==0){
       res=gpr(i);
