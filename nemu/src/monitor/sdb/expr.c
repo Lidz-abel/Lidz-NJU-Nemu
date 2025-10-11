@@ -182,7 +182,7 @@ int get_op(int p,int q){
       else if(tokens[index].type=='*'||tokens[index].type=='/'||tokens[index].type=='%')priority[4]=index+1;
       else if(tokens[index].type==NEG||tokens[index].type==DEREF)priority[5]=index+1;
     }
-    index++;
+    index--;
   }
   for(int i=0;i<6;i++){
     if(priority[i]>0)return priority[i]-1;
