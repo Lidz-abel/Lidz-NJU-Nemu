@@ -49,7 +49,8 @@ static struct rule {
   {"\\(", '('},         // left parenthesis
   {"\\)", ')'},         // right parenthesi
   {"\\*",'*'},          // dereference
-  {"\\$[\\$,a-z][a-z,0-9]+",REG},
+  {"\\$[a-z][a-z,0-9]+",REG},
+  {"\\$[0]+",REG},
   {"\\/",'/'},
   {"\\%",'%'},
   {"\\-",'-'},
