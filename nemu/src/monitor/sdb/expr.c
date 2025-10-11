@@ -47,10 +47,7 @@ static struct rule {
   {"<<", LEFT_SHIFT},    // left shift
   {">>", RIGHT_SHIFT},   // right shift
   {"\\(", '('},         // left parenthesis
-  {"\\)", ')'},         // right parenthesis
-  {"\\[", '['},         // left bracket
-  {"\\]", ']'},         // right bracket
-  {"\\{", '{'},         // left brace
+  {"\\)", ')'},         // right parenthesi
   {"\\*",'*'},          // dereference
   {"\\$[\\$,a-z][a-z,0-9]+",REG},
   {"\\/",'/'},
@@ -198,7 +195,6 @@ word_t evalu(int p,int q){
   if(p>q){
     Log("Invalid Input");
     assert(0);
-    return 0;
   }
   if(p==q){
     int value=0;
