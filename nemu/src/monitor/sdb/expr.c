@@ -232,15 +232,15 @@ word_t evalu(int p,int q){
     case '-':return value1-value2;break;
     case '*':return value1*value2;break;
     case '/':
-    if(value2==0){Log("Divide by zero");assert(0);}
+    if(value2==0){Log("Divide by zero");return 0;}
     return value1/value2;break;
     case '%':
-    if(value2==0){Log("Invalid Modulies");assert(0);}
+    if(value2==0){Log("Invalid Modulies");return 0;}
     return value1%value2;break;
     case LEFT_SHIFT:return value1<<value2;break;
     case RIGHT_SHIFT:return value1>>value2;break;
     case AND:return value1&&value2;break;
-    case OR:return value1|value2;break;
+    case OR:return value1||value2;break;
     case TK_EQ:return value1==value2;break;
     case NEQ:return value1!=value2;break;
     default:Log("Invalid operator");assert(0);
