@@ -231,6 +231,19 @@ typedef union
     }s;
 } utwords;
 
+static __inline ti_int make_ti(du_int high, du_int low){
+    twords r;
+    r.s.high = high;
+    r.s.low = low;
+    return r.all;
+}
+static __inline tu_int make_tu(du_int high, du_int low){
+    utwords r;
+    r.s.high = high;
+    r.s.low = low;
+    return r.all;
+}
+
 #endif /* CRT_HAS_128BIT */
 
 typedef union
