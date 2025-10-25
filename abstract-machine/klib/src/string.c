@@ -46,6 +46,7 @@ char *strcat(char *dst, const char *src) {
   int i=0;
   while(i<n) {
     dst[len+i]=src[i];
+    i++;
   }
   dst[len+n]='\0';
   return dst;
@@ -69,8 +70,8 @@ int strncmp(const char *s1, const char *s2, size_t n) {
   size_t len1=strlen(s1);
   size_t len2=strlen(s2);
   if(len1<=n && len2<=n)return strcmp(s1,s2);
-  else if(s1>s2)return 1;
-  else if(s1<s2)return -1;
+  else if(len1>len2)return 1;
+  else if(len1<len2)return -1;
   else{
     for(int i=0;i<n;i++){
       if(s1[i]<s2[i])return -1;
@@ -91,20 +92,27 @@ void *memset(void *s, int c, size_t n) {
 }
 
 void *memmove(void *dst, const void *src, size_t n) {
-  char tmp[n];
-  memcpy((void*)tmp, src, n);
-  memcpy(dst, (const void*)tmp, n);
+char *d = (char*)dst;
+  const char *s = (const char*)src;
+  if (d < s) {
+    // 从前往后复制
+    for (size_t i = 0; i < n; i++) {
+      d[i] = s[i];
+    }
+  } else if (d > s) {
+    // 从后往前复制
+    for (size_t i = n; i > 0; i--) {
+      d[i-1] = s[i-1];
+    }
+  }
   return dst;
 }
 
 void *memcpy(void *out, const void *in, size_t n) {
-  uintptr_t dst = (uintptr_t)out;
-  uintptr_t src = (uintptr_t)in;
-  if(dst>=src-n&&dst<=src+n)panic("forbidden");
-  char*s1=(char*)in;
-  char*s2=(char*)out;
-  for(int i=0;i<n;i++){
-    s2[i]=s1[i];
+  char *d = (char*)out;
+  const char *s = (const char*)in;
+  for (size_t i = 0; i < n; i++) {
+    d[i] = s[i];
   }
   return out;
 }
