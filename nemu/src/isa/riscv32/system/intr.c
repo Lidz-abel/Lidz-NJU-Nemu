@@ -29,7 +29,7 @@ word_t isa_raise_intr(word_t NO, vaddr_t epc) {
 word_t isa_query_intr() {
   if(cpu.INTR&&cpu.mstatus.sig.MIE){
     cpu.INTR=0;
-    //return INTR_TIMER;
+    return INTR_TIMER;
   }
   return INTR_EMPTY;
 }
