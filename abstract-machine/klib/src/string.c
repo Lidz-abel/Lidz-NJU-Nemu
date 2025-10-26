@@ -91,30 +91,23 @@ void *memset(void *s, int c, size_t n) {
   return s;
 }
 
-void *memmove(void *dst, const void *src, size_t n) {
-char *d = (char*)dst;
-  const char *s = (const char*)src;
-  if (d < s) {
-    // 从前往后复制
-    for (size_t i = 0; i < n; i++) {
-      d[i] = s[i];
-    }
-  } else if (d > s) {
-    // 从后往前复制
-    for (size_t i = n; i > 0; i--) {
-      d[i-1] = s[i-1];
-    }
-  }
-  return dst;
-}
 
 void *memcpy(void *out, const void *in, size_t n) {
-  char *d = (char*)out;
-  const char *s = (const char*)in;
-  for (size_t i = 0; i < n; i++) {
-    d[i] = s[i];
+  uintptr_t src=(uintptr_t)in;
+  uintptr_t dst=(uintptr_t)out;
+  if(dst>=src-n&&dst<=src+n)panic("forbidden");
+  char*a =(char*)in;
+  char*b=(char*)out;
+  for(int i=0;i<n;i++){
+    b[i]=a[i];
   }
   return out;
+}
+void *memmove(void*dst,const void*src,size_t n){
+  char tmp[n];
+  memcpy((void*)tmp,src,n);
+  memcpy(dst,(const void*)tmp,n);
+  return dst;
 }
 
 int memcmp(const void *s1, const void *s2, size_t n) {
