@@ -6,128 +6,155 @@
 
 #if !defined(__ISA_NATIVE__) || defined(__NATIVE_USE_KLIB__)
 
+#define Max_fmt 9182
+int tag[128]=
+{
+/*0x00*/	0,0,0,0,
+/*0x04*/  0,0,0,0,
+/*0x08*/  0,0,0,0,
+/*0x0c*/  0,0,0,0,
+/*0x10*/	0,0,0,0,
+/*0x14*/  0,0,0,0,
+/*0x18*/  0,0,0,0,
+/*0x1c*/  0,0,0,0,
+/*0x20*/	0,0,0,0,
+/*0x24*/  0,0,0,0,
+/*0x28*/  0,0,0,0,
+/*0x2c*/  0,0,0,0,
+/*0x30*/	0,0,0,0,
+/*0x34*/  0,0,0,0,
+/*0x38*/  0,0,0,0,
+/*0x3c*/  0,0,0,0,
+/*0x40*/	0,0,0,0,
+/*0x44*/  0,0,0,0,
+/*0x48*/  0,0,0,0,
+/*0x4c*/  0,0,0,0,
+/*0x50*/	0,0,0,0,
+/*0x54*/  0,0,0,0,
+/*0x58*/  0,0,0,0,
+/*0x5c*/  0,0,0,0,
+/*0x60*/	0,0,0,1,
+/*0x64*/  1,0,0,0,
+/*0x68*/  0,0,0,0,
+/*0x6c*/  0,0,0,0,
+/*0x70*/	1,0,0,1,
+/*0x74*/  0,0,0,0,
+/*0x78*/  1,0,0,0,
+/*0x7c*/  0,0,0,0
 
-static char* print_num(char* out, uint64_t num, uint64_t base, int len, char ch){
-  if(num == 0) {
-    for(int i = 0; i < len; i++) *out++ = ch;
-    return out;
-  }
-  out = print_num(out, num / base, base, len - 1, ch);
-  *(out++) = "0123456789abcdef"[num%base];
-  return out;
+};
+
+int printf(const char *fmt, ...) 
+{
+  char buffer[Max_fmt]={'\0'};
+ 	int len=0;
+  va_list ap;
+  va_start(ap,fmt);
+ 	len=vsprintf(buffer,fmt,ap);
+ 	va_end(ap);
+	for(int i=0;i<len;i++)
+		putch(buffer[i]);
+  return len;
 }
 
-static char* _fill(char* out, char ch, int len){
-  for(int i = 0; i < len; i ++) *out++ = ch;
-  return out;
-}
 
-int printf(const char *fmt, ...) {
-  va_list args;
-  va_start(args, fmt);
-  char buf[2048];
-  memset(buf, 0, sizeof(buf));
-  vsprintf(buf, fmt, args);
-  putstr(buf);
-  return 0;
-}
-
-int vsprintf(char *out, const char *fmt, va_list ap) {
-  int idx = 0;
-  while(fmt[idx] != 0){
-    if(fmt[idx] != '%'){
-      *(out) = fmt[idx ++];
-      out ++;
-      continue;
+int vsprintf(char *out, const char *fmt, va_list ap) 
+{
+	int len=0;
+  while((*fmt)!='\0')
+	{
+    while((*fmt)!='\0'&&(*fmt)!='%')
+		{
+			*(out+len)=*fmt;
+			fmt++;
+      len++;
+		}
+		if(*(fmt)=='\0')break;
+		int l=0;
+		while(*(fmt+l)!='\0'&&((int)(*(fmt+l))>127||tag[(int)(*(fmt+l))]!=1))l++;//*(fmt+l)=the spefifier
+    switch (*(fmt+l))//fmt+0---fmt+l, this whole range of length l+1;
+    {
+    	case 'c':
+    	{
+				char temp;
+        temp=(char)va_arg(ap,int);
+        *(out+len)=temp;
+        len++;
+        break;				
+    	}
+    	case 's':
+    	{
+				char * temp=NULL;
+        temp=va_arg(ap,char*);
+    		while(*temp!='\0')
+    		{
+    			*(out+len)=*temp;
+    			temp++;
+    			len++;
+    		}
+        break;
+    	}
+			case 'd':
+			case 'x':
+			case 'p':
+			{
+				int Scale=0;
+				if(*(fmt+l)=='d')Scale=10;
+				else if(*(fmt+l)=='x'||*(fmt+l)=='p')Scale=16;
+				char buffer[Max_fmt];
+				int lbuffer=0;
+				int ZE=0;
+				int width=0;
+				long long temp=0;
+        if(*(fmt+l)=='p')temp=va_arg(ap,uint32_t);
+				else if(*(fmt+l-1)=='l')temp=va_arg(ap,long long);
+				else temp=va_arg(ap,int);
+				for(int i=1;i<l;i++)
+				{
+					if(*(fmt+i)=='0')ZE=1;
+					width=width*10+(*(fmt+i))-'0';
+				}
+        while(temp)
+				{
+					long long tt=temp%Scale;
+					if(tt<10)buffer[lbuffer++]=tt+'0';
+					else buffer[lbuffer++]=tt-10+'a';
+					temp/=Scale;
+				}
+        while(lbuffer<width)
+				{
+					if(ZE==1)buffer[lbuffer++]='0';
+					else buffer[lbuffer++]=' ';
+				}
+				lbuffer--;
+				while(lbuffer>=0)
+				{
+					*(out+len)=buffer[lbuffer];
+					len++;
+					lbuffer--;
+				}
+        break;
+			}
     }
-    idx++;
-    int val = 0;
-    uint32_t uval = 0;
-    uint64_t ulval = 0;
-    int64_t lval = 0;
-    char *tem_s;
-    char tem_c;
-    int width = 0;
-    int flag = 0;
-    int len = 0;
-    if(fmt[idx] == '0') { flag = 1; idx ++;}
-    else if(fmt[idx] == ' ') {flag = 2; idx ++;}
-    while(fmt[idx] >= '0' && fmt[idx] <= '9'){
-      width = width * 10 + fmt[idx] - '0';
-      idx ++;
-    }
-    if(fmt[idx] == 'l') {
-      flag |= 4;
-      idx ++;
-    }
-    switch(fmt[idx++]){
-      case 's': 
-          tem_s = va_arg(ap, char*);
-          len = strlen(tem_s);
-          if(flag == 1) out = _fill(out, '0', width - len > 0? width-len:0);
-          else if(flag == 2) out = _fill(out, ' ', width - len > 0? width-len:0);
-          strcpy(out, tem_s);
-          out += strlen(tem_s);
-          break;
-      case 'd':
-          if(flag & 4) lval = va_arg(ap, int64_t);
-          else val = va_arg(ap, int);
-          if(val < 0 || lval < 0) {
-            *(out++) = '-';
-            val = -val;
-          }
-          if(val == 0 && lval == 0) {
-            *(out++) = '0';
-            for(int i = 1; i < width; i++) *out++ = '0';
-          }
-          else {
-            if(flag & 1) out = print_num(out, flag & 4? lval:val, 10, len, '0');
-            else if(flag & 2) out = print_num(out, flag & 4? lval:val, 10, len, ' ');
-            else out = print_num(out, flag & 4? lval:val, 10, 0, 0);
-          }
-          break;
-      case 'c':
-          tem_c = va_arg(ap, int);
-          *out++ = tem_c;
-          break;
-      case 'p':
-      case 'x':
-          *out++ = '0';
-          *out++ = 'x';
-          if(flag & 4) ulval = va_arg(ap, uint64_t);
-          else uval = va_arg(ap, uint32_t);
-          if(ulval == 0 && uval == 0) {
-            *(out++) = '0';
-            for(int i = 1; i < width; i++) *out++ = '0';
-          }
-          else {
-            if(flag & 1) out = print_num(out, flag&4? ulval:uval, 16, len, '0');
-            else if(flag & 2) out = print_num(out, flag&4? ulval:uval, 16, len, ' ');
-            else out = print_num(out, flag&4? ulval:uval, 16, 0, 0);
-          }
-          break;
-      
-      default: putch(fmt[idx-1]); putch('\n'); assert(0);
-    }  
-  }
-  *out = 0;
-  return 0;
+		fmt+=l+1;
+	}
+	*(out+len)='\0';
+	return len;
 }
 
-int sprintf(char *out, const char *fmt, ...) {
-  va_list args;
-  va_start(args, fmt);
-  vsprintf(out, fmt, args);
-  return 0;
+
+int sprintf(char *out, const char *fmt, ...) 
+{
+	int len=0;
+  va_list ap;
+  va_start(ap,fmt);
+	len=vsprintf(out,fmt,ap);
+	va_end(ap);
+  return len;
 }
 
-int snprintf(char *out, size_t n, const char *fmt, ...) {
-  assert(0);
-  return 0;
-}
-
-int vsnprintf(char *out, size_t n, const char *fmt, va_list ap) {
-  assert(0);
+int snprintf(char *out, size_t n, const char *fmt, ...) 
+{
   return 0;
 }
 
