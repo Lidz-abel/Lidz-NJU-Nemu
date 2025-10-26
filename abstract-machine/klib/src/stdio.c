@@ -5,7 +5,7 @@
 #include<stdint.h>
 
 #if !defined(__ISA_NATIVE__) || defined(__NATIVE_USE_KLIB__)
-
+/*
 int printf(const char *fmt, ...) {
   char buf[8192]={'\0'};
   int len=0;
@@ -110,5 +110,154 @@ int snprintf(char *out, size_t n, const char *fmt, ...) {
 int vsnprintf(char *out, size_t n, const char *fmt, va_list ap) {
   return 0; 
 }
+*/
+static void reverse(char *s, int len) {
+    if (len <= 0) return;
+    char *end = s + len - 1;
+    char tmp;
+    while (s < end) {
+        tmp = *s;
+        *s = *end;
+        *end = tmp;
+        s++;
+        end--;
+    }
+}
+
+/* itoa convert int to string under base. return string length */
+static int itoa(int n, char *s, int base) {
+    assert(base <= 16);
+    
+    int i = 0;
+    unsigned int un;  // 使用无符号数避免溢出
+    
+    // 处理负数（仅十进制）
+    if (base == 10 && n < 0) {
+        un = (unsigned int)(-n);
+        s[i++] = '-';
+    } else {
+        un = (unsigned int)n;
+    }
+    
+    // 处理0的情况
+    if (un == 0) {
+        s[i++] = '0';
+    } else {
+        // 转换数字
+        do {
+            unsigned int digit = un % base;
+            if (digit < 10) 
+                s[i++] = '0' + digit;
+            else 
+                s[i++] = 'a' + digit - 10;
+            un /= base;
+        } while (un > 0);
+        
+        // 反转数字部分
+        if (s[0] == '-') {
+            // 如果有负号，反转负号后面的部分
+            reverse(s + 1, i - 1);
+        } else {
+            reverse(s, i);
+        }
+    }
+    
+    s[i] = '\0';
+    return i;
+}
+
+int vsprintf(char *out, const char *fmt, va_list ap) {
+    char *start = out;
+    
+    for (; *fmt != '\0'; ++fmt) {
+        if (*fmt != '%') {
+            *out++ = *fmt;
+        } else {
+            switch (*(++fmt)) {
+                case '%': 
+                    *out++ = '%'; 
+                    break;
+                    
+                case 'c': {
+                    char c = (char)va_arg(ap, int);
+                    *out++ = c;
+                    break;
+                }
+                    
+                case 'd': 
+                    out += itoa(va_arg(ap, int), out, 10); 
+                    break;
+                    
+                case 's': {
+                    char *s = va_arg(ap, char*);
+                    if (s == NULL) s = "(null)";
+                    while (*s) {
+                        *out++ = *s++;
+                    }
+                    break;
+                }
+                    
+                case 'x': 
+                    out += itoa(va_arg(ap, int), out, 16); 
+                    break;
+                    
+                case 'p': {
+                    // 指针格式
+                    *out++ = '0';
+                    *out++ = 'x';
+                    void *ptr = va_arg(ap, void*);
+                    // 将指针转换为整数输出
+                    uintptr_t addr = (uintptr_t)ptr;
+                    // 简化处理：按十六进制输出
+                    char buf[32];
+                    int len = itoa((int)addr, buf, 16);
+                    for (int i = 0; i < len; i++) {
+                        *out++ = buf[i];
+                    }
+                    break;
+                }
+                    
+                default:
+                    // 未知格式，原样输出
+                    *out++ = '%';
+                    *out++ = *fmt;
+                    break;
+            }
+        }
+    }
+    
+    *out = '\0';
+    return out - start;
+}
+
+int sprintf(char *out, const char *fmt, ...) {
+    va_list ap;
+    va_start(ap, fmt);
+    int len = vsprintf(out, fmt, ap);
+    va_end(ap);
+    return len;
+}
+
+int printf(const char *fmt, ...) {
+    char buf[8192] = {'\0'};
+    int len = 0;
+    va_list ap;
+    va_start(ap, fmt);
+    len = vsprintf(buf, fmt, ap);
+    va_end(ap);
+    for (int i = 0; i < len; i++) {
+        putch(buf[i]);
+    }
+    return len;
+}
+
+int snprintf(char *out, size_t n, const char *fmt, ...) {
+    return 0;
+}
+
+int vsnprintf(char *out, size_t n, const char *fmt, va_list ap) {
+    return 0; 
+}
 
 #endif
+
