@@ -29,8 +29,45 @@ enum {
 
 static uint8_t *sbuf = NULL;
 static uint32_t *audio_base = NULL;
+static uint32_t sbuf_pos=0;
 
+
+void audio_callback(void *userdata, uint8_t *stream, int len){
+  SDL_memset(stream, 0, len);
+  uint32_t cnt=audio_base[reg_count];
+  len=len>cnt?cnt:len;
+  uint32_t sbuf_len=audio_base[reg_sbuf_size];
+
+  if((sbuf_pos+len)>sbuf_len){
+    SDL_MixAudio(stream, sbuf+sbuf_pos,sbuf_len-sbuf_pos,SDL_MIX_MAXVOLUME);
+    SDL_MixAudio(stream+(sbuf_len-sbuf_pos),sbuf+(sbuf_len-sbuf_pos),len-(sbuf_len-sbuf_pos),SDL_MIX_MAXVOLUME);
+  }else{
+    SDL_MixAudio(stream,sbuf+sbuf_pos,len,SDL_MIX_MAXVOLUME);
+  }
+  sbuf_pos=(sbuf_pos+len)%sbuf_len;
+  audio_base[reg_count]-=len;
+}
+
+void init_subaudio(){
+  SDL_AudioSpec s={};
+  s.format=AUDIO_S16SYS;
+  s.userdata=NULL;
+  s.callback=audio_callback;
+  s.channels=audio_base[reg_channels];
+  s.freq=audio_base[reg_freq];
+  s.samples=audio_base[reg_samples];
+  int ret=SDL_InitSubSystem(SDL_INIT_AUDIO);
+  if(ret==0){
+    SDL_OpenAudio(&s,NULL);
+    SDL_PauseAudio(0);
+  }
+}
 static void audio_io_handler(uint32_t offset, int len, bool is_write) {
+  if(audio_base[reg_init]==1){
+    printf("start to init.......\n");
+    init_subaudio();
+    audio_base[reg_init]=0;
+  }
 }
 
 void init_audio() {
@@ -44,4 +81,6 @@ void init_audio() {
 
   sbuf = (uint8_t *)new_space(CONFIG_SB_SIZE);
   add_mmio_map("audio-sbuf", CONFIG_SB_ADDR, sbuf, CONFIG_SB_SIZE, NULL);
+  audio_base[reg_sbuf_size]=CONFIG_SB_SIZE;
+  //printf();
 }
