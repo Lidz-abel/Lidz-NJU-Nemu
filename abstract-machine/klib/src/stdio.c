@@ -9,19 +9,18 @@
 static char numChar[] = "0123456789ABCDEF";
 #define Max_fmt 2048
 
-int printf(const char *fmt, ...) 
-{
-    char buffer[Max_fmt] = {'\0'};
-    int len = 0;
-    va_list ap;
-    va_start(ap, fmt);
-    len = vsprintf(buffer, fmt, ap);
-    for (int i = 0; i < len; i++) {
-        putch(buffer[i]);
-    }
-    va_end(ap);
-    return len;
+int printf(const char *fmt, ...) {
+  char buffer[Max_fmt];
+  va_list arg;
+  va_start(arg, fmt);
+
+  int done = vsprintf(buffer, fmt, arg);  // 将格式化的内容(字符串)保存在buffer中
+  putstr(buffer);
+
+  va_end(arg);
+  return done;
 }
+
 
 int vsprintf(char *out, const char *fmt, va_list ap) {
     int length = 0;
