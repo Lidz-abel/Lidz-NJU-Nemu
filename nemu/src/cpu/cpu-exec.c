@@ -12,7 +12,8 @@
 *
 * See the Mulan PSL v2 for more details.
 ***************************************************************************************/
-
+//https://www.yizishun.com/?p=158
+//https://www.cnblogs.com/nosae/p/17066439.html#%E5%AE%9E%E7%8E%B0iringbuf
 #include <cpu/cpu.h>
 #include <cpu/decode.h>
 #include <cpu/difftest.h>
