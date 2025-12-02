@@ -1,10 +1,14 @@
-#include <common.h>
-#include <proc.h>
 
+#include <common.h>
 static Context *do_event(Event e, Context *c) {
   switch (e.event) {
   case EVENT_YIELD:
-    return schedule(c);
+    printf("yield occures");
+    // c = schedule(c);
+    break;
+  // case EVENT_SYSCALL:
+  //   do_syscall(c);
+  //   break;
   default:
     panic("Unhandled event ID = %d", e.event);
   }

@@ -8,6 +8,10 @@ void do_syscall(Context *c) {
   arg[0] = c->GPR1;
 
   switch (arg[0]) {
+  case SYS_exit:
+  case SYS_yield:
+    printf("yield occures");
+    break;
   default:
     panic("Unhandled syscall ID = %d", arg[0]);
   }
