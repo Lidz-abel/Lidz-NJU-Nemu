@@ -1,26 +1,40 @@
 #include <am.h>
-#include <riscv/riscv.h>
 #include <klib.h>
+#include <riscv/riscv.h>
 
-static Context* (*user_handler)(Event, Context*) = NULL;
+static Context *(*user_handler)(Event, Context *) = NULL;
+extern void __am_get_cur_as(Context *c);
+extern void __am_switch(Context *c);
 
-Context* __am_irq_handle(Context *c) {
+#define SYSCALL_EVENT ((c->mcause >= 0) && (c->mcause < 20))
+
+Context *__am_irq_handle(Context *c) {
   if (user_handler) {
     Event ev = {0};
+    if (SYSCALL_EVENT)
+      ev.event = EVENT_SYSCALL;
     switch (c->mcause) {
-      default: ev.event = EVENT_ERROR; break;
+    case -1:
+      ev.event = EVENT_YIELD;
+      break;
+    case 0x80000007:
+      ev.event = EVENT_IRQ_TIMER;
+      break;
+    default:
+      ev.event = EVENT_ERROR;
+      break;
     }
 
     c = user_handler(ev, c);
     assert(c != NULL);
   }
-
+  __am_switch(c);
   return c;
 }
 
 extern void __am_asm_trap(void);
 
-bool cte_init(Context*(*handler)(Event, Context*)) {
+bool cte_init(Context *(*handler)(Event, Context *)) {
   // initialize exception entry
   asm volatile("csrw mtvec, %0" : : "r"(__am_asm_trap));
 
@@ -42,9 +56,6 @@ void yield() {
 #endif
 }
 
-bool ienabled() {
-  return false;
-}
+bool ienabled() { return false; }
 
-void iset(bool enable) {
-}
+void iset(bool enable) {}
