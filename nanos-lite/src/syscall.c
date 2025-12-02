@@ -10,8 +10,6 @@ void do_syscall(Context *c) {
   arg[2] = c->GPR3;
   arg[3] = c->GPR4;
 
-  Log("syscall: %d", arg[0]);
-
   switch (arg[0]) {
   case SYS_exit:
     halt(arg[1]);
