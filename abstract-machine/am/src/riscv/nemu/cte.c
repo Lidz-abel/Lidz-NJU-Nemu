@@ -11,18 +11,14 @@ extern void __am_switch(Context *c);
 Context *__am_irq_handle(Context *c) {
   if (user_handler) {
     Event ev = {0};
-    if (SYSCALL_EVENT)
-      ev.event = EVENT_SYSCALL;
-    switch (c->mcause) {
-    case -1:
+    if (c->mcause == -1) {
       ev.event = EVENT_YIELD;
-      break;
-    case 0x80000007:
+    } else if (c->mcause == 0x80000007) {
       ev.event = EVENT_IRQ_TIMER;
-      break;
-    default:
+    } else if (SYSCALL_EVENT) {
+      ev.event = EVENT_SYSCALL;
+    } else {
       ev.event = EVENT_ERROR;
-      break;
     }
 
     c = user_handler(ev, c);
