@@ -1,10 +1,12 @@
 
 #include <common.h>
+#include <proc.h>
+
 static Context *do_event(Event e, Context *c) {
   switch (e.event) {
   case EVENT_YIELD:
-    printf("yield occures");
-    // c = schedule(c);
+    printf("yield occures\n");
+    c = schedule(c);
     break;
   // case EVENT_SYSCALL:
   //   do_syscall(c);
