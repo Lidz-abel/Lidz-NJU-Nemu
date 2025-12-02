@@ -1,10 +1,14 @@
-#include <common.h>
 #include "syscall.h"
+#include <common.h>
+#include <fs.h>
+#include <proc.h>
+#include <sys/time.h>
 void do_syscall(Context *c) {
-  uintptr_t a[4];
-  a[0] = c->GPR1;
+  uintptr_t arg[4];
+  arg[0] = c->GPR1;
 
-  switch (a[0]) {
-    default: panic("Unhandled syscall ID = %d", a[0]);
+  switch (arg[0]) {
+  default:
+    panic("Unhandled syscall ID = %d", arg[0]);
   }
 }
