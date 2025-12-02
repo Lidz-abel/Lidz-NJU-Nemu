@@ -30,6 +30,10 @@ void init_proc() {
 
 Context *schedule(Context *prev) {
   current->cp = prev;
+  printf("schedule: saved cp=%p to %s\n", prev,
+         (current == &pcb_boot) ? "pcb_boot" : "pcb[0]");
   current = (current == &pcb[0]) ? &pcb_boot : &pcb[0];
+  printf("schedule: switching to %s, cp=%p\n",
+         (current == &pcb_boot) ? "pcb_boot" : "pcb[0]", current->cp);
   return current->cp;
 }
