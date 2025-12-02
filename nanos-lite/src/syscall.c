@@ -35,6 +35,11 @@ void do_syscall(Context *c) {
     }
     break;
   }
+  case SYS_brk:
+    // Temporarily return 0 to indicate we don't support dynamic memory
+    // allocation
+    c->GPRx = 0;
+    break;
   default:
     panic("Unhandled syscall ID = %d", arg[0]);
   }
