@@ -34,8 +34,8 @@ void do_syscall(Context *c) {
     break;
   }
   case SYS_brk:
-    // Temporarily return 0 to indicate we don't support dynamic memory
-    // allocation
+    // Set program break to new address
+    // For now, always return 0 (success) without actual memory management
     c->GPRx = 0;
     break;
   default:

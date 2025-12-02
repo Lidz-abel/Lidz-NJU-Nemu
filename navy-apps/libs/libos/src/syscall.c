@@ -1,5 +1,6 @@
 #include "syscall.h"
 #include <assert.h>
+#include <stdint.h>
 #include <sys/stat.h>
 #include <sys/time.h>
 #include <time.h>
@@ -72,7 +73,29 @@ int _write(int fd, void *buf, size_t count) {
   return _syscall_(SYS_write, fd, (uintptr_t)buf, count);
 }
 
-void *_sbrk(intptr_t increment) { return (void *)-1; }
+extern char _end;
+void *_sbrk(intptr_t increment) {
+  static uintptr_t program_brk = 0;
+
+  // Initialize program_brk to _end on first call
+  if (program_brk == 0) {
+    program_brk = (uintptr_t)&_end;
+  }
+
+  uintptr_t old_brk = program_brk;
+
+  if (increment != 0) {
+    uintptr_t new_brk = program_brk + increment;
+    // Call SYS_brk to set new program break
+    if (_syscall_(SYS_brk, new_brk, 0, 0) == 0) {
+      program_brk = new_brk;
+    } else {
+      return (void *)-1;
+    }
+  }
+
+  return (void *)old_brk;
+}
 
 int _read(int fd, void *buf, size_t count) {
   _exit(SYS_read);
