@@ -32,5 +32,8 @@ void init_proc() {
 Context *schedule(Context *prev) {
   // printf("ready to schedule\n");
 
-  return prev;
+  current->cp = prev;
+  current = (current == &pcb[0]) ? &pcb[fg_pcb] : &pcb[0];
+  // current = &pcb[0];
+  return current->cp;
 }
