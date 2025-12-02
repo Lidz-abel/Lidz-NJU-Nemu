@@ -24,6 +24,12 @@ void init_proc() {
   Log("Initializing processes...");
 
   // load program here
+  pcb[0].cp = kcontext((Area){pcb[0].stack, pcb[0].stack + STACK_SIZE},
+                       hello_fun, NULL);
 }
 
-Context *schedule(Context *prev) { return NULL; }
+Context *schedule(Context *prev) {
+  current->cp = prev;
+  current = (current == &pcb[0]) ? &pcb_boot : &pcb[0];
+  return current->cp;
+}
