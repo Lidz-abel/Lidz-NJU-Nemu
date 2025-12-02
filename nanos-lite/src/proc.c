@@ -1,6 +1,9 @@
 #include <proc.h>
 
 #define MAX_NR_PROC 4
+extern void naive_uload(PCB *pcb, const char *filename);
+extern void context_kload(PCB *pcb, void (*func)(void *), void *arg);
+extern void context_uload(PCB *pcb, char *filename, char *argv[], char *envp[]);
 
 static PCB pcb[MAX_NR_PROC] __attribute__((used)) = {};
 static PCB pcb_boot = {};
@@ -22,7 +25,7 @@ void init_proc() {
   switch_boot_pcb();
 
   Log("Initializing processes...");
-
+  naive_uload(NULL, NULL);
   // load program here
 }
 
