@@ -54,6 +54,10 @@ void NDL_OpenCanvas(int *w, int *h) {
     *w = fb_w;
     *h = fb_h;
   }
+  if (*w > fb_w)
+    *w = fb_w;
+  if (*h > fb_h)
+    *h = fb_h;
   cv_w = *w, cv_h = *h;
 
   ord_x = (fb_w - cv_w) / 2;
@@ -68,12 +72,12 @@ void NDL_DrawRect(uint32_t *pixels, int x, int y, int w, int h) {
     h = cv_h;
   }
   int fd = open("/dev/fb", O_WRONLY, 0);
-  for (int i = ord_y; i < h + ord_y; i++) {
-    int offset = x + ord_x + fb_w * (y + i);
-    lseek(fd, 4 * offset, SEEK_SET);
-    write(fd, pixels, 4 * w);
-    pixels += w;
+  for (int i = 0; i < h; i++) {
+    int offset = (ord_y + y + i) * fb_w + (ord_x + x);
+    lseek(fd, offset * 4, SEEK_SET);
+    write(fd, pixels + i * w, w * 4);
   }
+  close(fd);
 }
 
 void NDL_OpenAudio(int freq, int channels, int samples) {}
