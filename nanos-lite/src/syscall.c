@@ -24,7 +24,7 @@ void do_syscall(Context *c) {
     break;
   case SYS_open:
     c->GPRx = fs_open((const char *)arg[1], arg[2], arg[3]);
-    // Log("SYS_open(\"%s\") = %d", (const char *)arg[1], c->GPRx);
+    Log("SYS_open(\"%s\") = %d", (const char *)arg[1], c->GPRx);
     break;
   case SYS_read:
     c->GPRx = fs_read(arg[1], (void *)arg[2], arg[3]);
