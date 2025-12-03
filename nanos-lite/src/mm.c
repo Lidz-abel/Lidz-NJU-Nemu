@@ -17,6 +17,11 @@ void free_page(void *p) { panic("not implement yet"); }
 
 /* The brk() system call handler. */
 int mm_brk(uintptr_t brk) {
+  // If brk is 0, just return current brk
+  if (brk == 0) {
+    return current->max_brk;
+  }
+
   if (current->max_brk == 0) {
     current->max_brk = brk;
   }
