@@ -95,8 +95,9 @@ int NDL_Init(uint32_t flags) {
   /* init fb */
   int fd = open("/proc/dispinfo", O_RDONLY, 0);
   char buf[64] = {0};
-  read(fd, buf, sizeof(buf));
-  printf("%s\n", buf);
+  int n = read(fd, buf, sizeof(buf));
+  close(fd);
+  printf("Read %d bytes: %s\n", n, buf);
   char *cur = buf;
   int flag = 1;
   fb_w = 0, fb_h = 0;
