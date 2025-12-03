@@ -11,7 +11,7 @@ void do_syscall(Context *c) {
   arg[2] = c->GPR3;
   arg[3] = c->GPR4;
 
-  Log("Syscall ID=%d", arg[0]);
+  // Log("Syscall ID=%d", arg[0]);
 
   switch (arg[0]) {
   case SYS_exit:
@@ -24,7 +24,7 @@ void do_syscall(Context *c) {
     break;
   case SYS_open:
     c->GPRx = fs_open((const char *)arg[1], arg[2], arg[3]);
-    Log("SYS_open(\"%s\") = %d", (const char *)arg[1], c->GPRx);
+    // Log("SYS_open(\"%s\") = %d", (const char *)arg[1], c->GPRx);
     break;
   case SYS_read:
     c->GPRx = fs_read(arg[1], (void *)arg[2], arg[3]);
@@ -39,9 +39,9 @@ void do_syscall(Context *c) {
     c->GPRx = fs_lseek(arg[1], arg[2], arg[3]);
     break;
   case SYS_brk:
-    Log("SYS_brk(%p)", arg[1]);
+    // Log("SYS_brk(%p)", arg[1]);
     c->GPRx = mm_brk(arg[1]);
-    Log("SYS_brk returned %d", c->GPRx);
+    // Log("SYS_brk returned %d", c->GPRx);
     break;
   default:
     panic("Unhandled syscall ID = %d", arg[0]);
