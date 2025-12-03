@@ -18,24 +18,22 @@ void do_syscall(Context *c) {
     yield();
     c->GPRx = 0;
     break;
-  case SYS_write: {
-    int fd = arg[1];
-    void *buf = (void *)arg[2];
-    size_t len = arg[3];
-    // Only support stdout (1) and stderr (2) for now
-    if (fd == 1 || fd == 2) {
-      for (size_t i = 0; i < len; i++) {
-        putch(((char *)buf)[i]);
-      }
-      c->GPRx = len;
-    } else {
-      c->GPRx = -1;
-    }
+  case SYS_open:
+    c->GPRx = fs_open((const char *)arg[1], arg[2], arg[3]);
     break;
-  }
+  case SYS_read:
+    c->GPRx = fs_read(arg[1], (void *)arg[2], arg[3]);
+    break;
+  case SYS_write:
+    c->GPRx = fs_write(arg[1], (const void *)arg[2], arg[3]);
+    break;
+  case SYS_close:
+    c->GPRx = fs_close(arg[1]);
+    break;
+  case SYS_lseek:
+    c->GPRx = fs_lseek(arg[1], arg[2], arg[3]);
+    break;
   case SYS_brk:
-    // Set program break to new address
-    // For now, always return 0 (success) without actual memory management
     c->GPRx = 0;
     break;
   default:
