@@ -31,9 +31,27 @@ size_t events_read(void *buf, size_t offset, size_t len) {
   return ret;
 }
 
-size_t dispinfo_read(void *buf, size_t offset, size_t len) { return 0; }
+size_t dispinfo_read(void *buf, size_t offset, size_t len) {
+  AM_GPU_CONFIG_T cfg = io_read(AM_GPU_CONFIG);
+  int ret = snprintf(buf, len, "WIDTH:%d\nHEIGHT:%d\n", cfg.width, cfg.height);
+  return ret;
+}
 
-size_t fb_write(const void *buf, size_t offset, size_t len) { return 0; }
+size_t fb_write(const void *buf, size_t offset, size_t len) {
+  AM_GPU_CONFIG_T cfg = io_read(AM_GPU_CONFIG);
+  int width = cfg.width;
+
+  // offset is in bytes, each pixel is 4 bytes
+  int pixel_offset = offset / 4;
+  int x = pixel_offset % width;
+  int y = pixel_offset / width;
+
+  // len is in bytes, convert to number of pixels
+  int num_pixels = len / 4;
+
+  io_write(AM_GPU_FBDRAW, x, y, (void *)buf, num_pixels, 1, true);
+  return len;
+}
 
 void init_device() {
   Log("Initializing devices...");

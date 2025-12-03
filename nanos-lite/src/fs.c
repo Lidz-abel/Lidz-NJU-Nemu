@@ -45,7 +45,8 @@ static Finfo file_table[] __attribute__((used)) = {
 };
 
 void init_fs() {
-  // TODO: initialize the size of /dev/fb
+  AM_GPU_CONFIG_T cfg = io_read(AM_GPU_CONFIG);
+  file_table[FD_FB].size = cfg.width * cfg.height * 4; // 4 bytes per pixel
 }
 
 size_t file_load(int fd) { return file_table[fd].disk_offset; }
