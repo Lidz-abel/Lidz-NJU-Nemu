@@ -43,6 +43,10 @@ void do_syscall(Context *c) {
     c->GPRx = mm_brk(arg[1]);
     // Log("SYS_brk returned %d", c->GPRx);
     break;
+  case SYS_fstat:
+    Log("SYS_fstat called");
+    c->GPRx = 0; // success
+    break;
   default:
     panic("Unhandled syscall ID = %d", arg[0]);
   }
