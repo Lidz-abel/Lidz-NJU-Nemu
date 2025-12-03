@@ -15,6 +15,10 @@ int SDL_PollEvent(SDL_Event *ev) {
     return 0;
   }
 
+  char *p = strchr(buf, '\n');
+  if (p)
+    *p = '\0';
+
   // Parse event format: "kd KEYNAME" or "ku KEYNAME"
   char *key_event = buf;
   if (key_event[0] == 'k') {
@@ -45,6 +49,10 @@ int SDL_WaitEvent(SDL_Event *event) {
   char buf[64];
   while (1) {
     if (NDL_PollEvent(buf, sizeof(buf))) {
+      char *p = strchr(buf, '\n');
+      if (p)
+        *p = '\0';
+
       // Parse event format: "kd KEYNAME" or "ku KEYNAME"
       char *key_event = buf;
       if (key_event[0] == 'k') {
