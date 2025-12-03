@@ -1,6 +1,7 @@
 #include "syscall.h"
 #include <common.h>
 #include <fs.h>
+#include <memory.h>
 #include <proc.h>
 #include <sys/time.h>
 void do_syscall(Context *c) {
@@ -34,7 +35,7 @@ void do_syscall(Context *c) {
     c->GPRx = fs_lseek(arg[1], arg[2], arg[3]);
     break;
   case SYS_brk:
-    c->GPRx = 0;
+    c->GPRx = mm_brk(arg[1]);
     break;
   default:
     panic("Unhandled syscall ID = %d", arg[0]);
