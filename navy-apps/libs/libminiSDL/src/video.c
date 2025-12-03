@@ -7,7 +7,8 @@
 void SDL_BlitSurface(SDL_Surface *src, SDL_Rect *srcrect, SDL_Surface *dst,
                      SDL_Rect *dstrect) {
   assert(dst && src);
-  assert(dst->format->BitsPerPixel == src->format->BitsPerPixel);
+  assert(dst->format->BitsPerPixel == src->format->BitsPerPixel ||
+         (src->format->BitsPerPixel == 8 && dst->format->BitsPerPixel == 32));
   int sx, sy, sw, sh, dx, dy;
   if (srcrect != NULL) {
     sx = srcrect->x;
@@ -27,36 +28,60 @@ void SDL_BlitSurface(SDL_Surface *src, SDL_Rect *srcrect, SDL_Surface *dst,
     dx = 0;
     dy = 0;
   }
-  if (dst->format->palette != NULL && src->format->palette != NULL) {
-    uint8_t *spixels = (uint8_t *)src->pixels,
-            *dpixels = (uint8_t *)dst->pixels;
-    for (int i = dy; i < dy + sh && i < dst->h; ++i)
-      for (int j = dx; j < dx + sw && j < dst->w; ++j) {
-        uint32_t src_color =
-            src->format->palette
-                ->colors[*(spixels + (i - dy + sy) * src->w + (j - dx + sx))]
-                .val;
-        uint8_t dst_idx = 0;
-        if (dst->format->palette
-                ->colors[*(spixels + (i - dy + sy) * src->w + (j - dx + sx))]
-                .val == src_color)
-          dst_idx = *(spixels + (i - dy + sy) * src->w + (j - dx + sx));
-        else {
-          for (uint8_t k = 0; k < dst->format->palette->ncolors; ++k)
-            if (dst->format->palette->colors[k].val == src_color) {
-              dst_idx = k;
-              break;
-            }
-        }
-        *(dpixels + i * dst->w + j) = dst_idx;
+
+  // Clipping
+  if (dx < 0) {
+    sx -= dx;
+    sw += dx;
+    dx = 0;
+  }
+  if (dy < 0) {
+    sy -= dy;
+    sh += dy;
+    dy = 0;
+  }
+  if (dx + sw > dst->w) {
+    sw = dst->w - dx;
+  }
+  if (dy + sh > dst->h) {
+    sh = dst->h - dy;
+  }
+  if (sw <= 0 || sh <= 0)
+    return;
+
+  if (src->format->BitsPerPixel == 32 && dst->format->BitsPerPixel == 32) {
+    uint32_t *spixels = (uint32_t *)src->pixels;
+    uint32_t *dpixels = (uint32_t *)dst->pixels;
+    for (int i = 0; i < sh; ++i) {
+      for (int j = 0; j < sw; ++j) {
+        dpixels[(dy + i) * dst->w + (dx + j)] =
+            spixels[(sy + i) * src->w + (sx + j)];
       }
+    }
+  } else if (src->format->BitsPerPixel == 8 &&
+             dst->format->BitsPerPixel == 32) {
+    uint8_t *spixels = (uint8_t *)src->pixels;
+    uint32_t *dpixels = (uint32_t *)dst->pixels;
+    SDL_Color *colors = src->format->palette->colors;
+    for (int i = 0; i < sh; ++i) {
+      for (int j = 0; j < sw; ++j) {
+        uint8_t idx = spixels[(sy + i) * src->w + (sx + j)];
+        SDL_Color *color = &colors[idx];
+        dpixels[(dy + i) * dst->w + (dx + j)] =
+            (color->a << 24) | (color->r << 16) | (color->g << 8) | color->b;
+      }
+    }
+  } else if (src->format->BitsPerPixel == 8 && dst->format->BitsPerPixel == 8) {
+    uint8_t *spixels = (uint8_t *)src->pixels;
+    uint8_t *dpixels = (uint8_t *)dst->pixels;
+    for (int i = 0; i < sh; ++i) {
+      for (int j = 0; j < sw; ++j) {
+        dpixels[(dy + i) * dst->w + (dx + j)] =
+            spixels[(sy + i) * src->w + (sx + j)];
+      }
+    }
   } else {
-    uint32_t *spixels = (uint32_t *)src->pixels,
-             *dpixels = (uint32_t *)dst->pixels;
-    for (int i = dy; i < dy + sh && i < dst->h; ++i)
-      for (int j = dx; j < dx + sw && j < dst->w; ++j)
-        *(dpixels + i * dst->w + j) =
-            *(spixels + (i - dy + sy) * src->w + (j - dx + sx));
+    assert(0);
   }
 }
 
@@ -75,25 +100,36 @@ void SDL_FillRect(SDL_Surface *dst, SDL_Rect *dstrect, uint32_t color) {
     dh = dstrect->h;
   }
 
-  if (dst->format->palette != NULL) {
-    uint8_t idx = 0;
-    int i = 0;
-    for (i = 0; i < dst->format->palette->ncolors; ++i)
-      if (dst->format->palette->colors[i].val == color) {
-        idx = color;
-        break;
-      }
-    // assert(i < dst->format->palette->ncolors);
-    uint8_t *pixels = (uint8_t *)dst->pixels;
-    for (int i = dy; i < dy + dh && i < dst->h; ++i)
-      for (int j = dx; j < dx + dw && j < dst->w; ++j)
-        *(pixels + i * dst->w + j) = idx;
+  // Clipping
+  if (dx < 0) {
+    dw += dx;
+    dx = 0;
+  }
+  if (dy < 0) {
+    dh += dy;
+    dy = 0;
+  }
+  if (dx + dw > dst->w) {
+    dw = dst->w - dx;
+  }
+  if (dy + dh > dst->h) {
+    dh = dst->h - dy;
+  }
+  if (dw <= 0 || dh <= 0)
+    return;
 
+  if (dst->format->BitsPerPixel == 8) {
+    uint8_t *pixels = (uint8_t *)dst->pixels;
+    for (int i = dy; i < dy + dh; ++i) {
+      memset(pixels + i * dst->w + dx, (uint8_t)color, dw);
+    }
   } else {
     uint32_t *pixels = (uint32_t *)dst->pixels;
-    for (int i = dy; i < dy + dh && i < dst->h; ++i)
-      for (int j = dx; j < dx + dw && j < dst->w; ++j)
-        *(pixels + i * dst->w + j) = color;
+    for (int i = dy; i < dy + dh; ++i) {
+      for (int j = dx; j < dx + dw; ++j) {
+        pixels[i * dst->w + j] = color;
+      }
+    }
   }
 }
 
@@ -265,11 +301,6 @@ void SDL_SetPalette(SDL_Surface *s, int flags, SDL_Color *colors,
 
   if (s->flags & SDL_HWSURFACE) {
     assert(ncolors == 256);
-    for (int i = 0; i < ncolors; i++) {
-      uint8_t r = colors[i].r;
-      uint8_t g = colors[i].g;
-      uint8_t b = colors[i].b;
-    }
     SDL_UpdateRect(s, 0, 0, 0, 0);
   }
 }
