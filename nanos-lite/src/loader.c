@@ -1,4 +1,5 @@
 #include <elf.h>
+#include <fs.h>
 #include <proc.h>
 
 #ifdef __LP64__
@@ -95,39 +96,28 @@ static uintptr_t loader(PCB *pcb, const char *filename) {
   Elf_Ehdr elf_hdr;
   Elf_Phdr pro_hdr;
 
-  // 2. 读取 ELF Header
-  // 假设 ELF 文件位于 ramdisk 的起始位置 (偏移量为 0)
-  ramdisk_read(&elf_hdr, 0, sizeof(Elf_Ehdr));
+  int fd = fs_open(filename, 0, 0);
+  fs_read(fd, &elf_hdr, sizeof(Elf_Ehdr));
 
-  // 3. 校验魔数 (Magic Number)
-  // 确保读取的是一个合法的 ELF 文件
   assert(*(uint32_t *)elf_hdr.e_ident == 0x464c457f);
 
-  // 4. 遍历程序头表 (Program Headers)
   for (int i = 0; i < elf_hdr.e_phnum; i++) {
-    // 计算当前 Program Header 在文件中的偏移量
     size_t phoff = elf_hdr.e_phoff + i * elf_hdr.e_phentsize;
+    fs_lseek(fd, phoff, SEEK_SET);
+    fs_read(fd, &pro_hdr, sizeof(Elf_Phdr));
 
-    // 从 ramdisk 读取当前的 Program Header
-    ramdisk_read(&pro_hdr, phoff, sizeof(Elf_Phdr));
-
-    // 5. 加载 PT_LOAD 类型的段
     if (pro_hdr.p_type == PT_LOAD) {
-      // [核心修改]: 移除分页逻辑，直接读取
-      // 将文件中的内容 (filesz) 直接读取到内存地址 (p_vaddr)
-      ramdisk_read((void *)pro_hdr.p_vaddr, pro_hdr.p_offset, pro_hdr.p_filesz);
+      fs_lseek(fd, pro_hdr.p_offset, SEEK_SET);
+      fs_read(fd, (void *)pro_hdr.p_vaddr, pro_hdr.p_filesz);
 
-      // [核心修改]: 处理 BSS 段
-      // 如果内存占用大小 (memsz) 大于文件大小 (filesz)，说明存在 .bss 段
-      // 将剩余部分清零
       if (pro_hdr.p_memsz > pro_hdr.p_filesz) {
         memset((void *)(pro_hdr.p_vaddr + pro_hdr.p_filesz), 0,
                pro_hdr.p_memsz - pro_hdr.p_filesz);
       }
     }
   }
+  fs_close(fd);
 
-  // 6. 返回程序的入口地址
   return elf_hdr.e_entry;
 }
 
