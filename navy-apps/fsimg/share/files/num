@@ -1,4 +1,4 @@
-]633;E;for i in $(seq 1 1000)\x3b do printf "%4d\\n" $i\x3b done > navy-apps/fsimg/share/files/num;134f0461-9e64-4f11-b876-88637d36cade]633;C   1
+   1
    2
    3
    4
