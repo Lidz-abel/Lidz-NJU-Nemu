@@ -5,6 +5,7 @@
 #define keyname(k) #k,
 
 static const char *keyname[] = {"NONE", _KEYS(keyname)};
+static uint8_t sdl_keystate[256] = {0};
 
 int SDL_PushEvent(SDL_Event *ev) { return 0; }
 
@@ -84,4 +85,21 @@ int SDL_PeepEvents(SDL_Event *ev, int numevents, int action, uint32_t mask) {
   return 0;
 }
 
-uint8_t *SDL_GetKeyState(int *numkeys) { return NULL; }
+uint8_t *SDL_GetKeyState(int *numkeys) {
+  SDL_Event ev;
+  if (SDL_PollEvent(&ev)) {
+    switch (ev.type) {
+    case SDL_KEYUP:
+      sdl_keystate[ev.key.keysym.sym] = 0;
+      break;
+
+    case SDL_KEYDOWN:
+      sdl_keystate[ev.key.keysym.sym] = 1;
+      break;
+
+    default:
+      break;
+    }
+  }
+  return sdl_keystate;
+}
