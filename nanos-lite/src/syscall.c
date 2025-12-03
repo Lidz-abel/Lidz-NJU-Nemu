@@ -47,6 +47,14 @@ void do_syscall(Context *c) {
     Log("SYS_fstat called");
     c->GPRx = 0; // success
     break;
+  case SYS_gettimeofday:
+    struct timeval *tv = (struct timeval *)arg[1];
+    // struct timezone *tz = (struct timezone *)arg[2]; // not used
+    uint64_t us = io_read(AM_TIMER_UPTIME).us;
+    tv->tv_sec = us / 1000000;
+    tv->tv_usec = us % 1000000;
+    c->GPRx = 0;
+    break;
   default:
     panic("Unhandled syscall ID = %d", arg[0]);
   }
