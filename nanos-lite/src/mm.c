@@ -24,7 +24,7 @@ int mm_brk(uintptr_t brk) {
   if (brk > current->max_brk) {
     current->max_brk = brk;
   }
-  return 0;
+  return current->max_brk;
 }
 
 void init_mm() {
