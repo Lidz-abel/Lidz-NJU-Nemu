@@ -15,7 +15,7 @@ typedef struct {
   size_t open_offset;
 } Finfo;
 
-enum { FD_STDIN, FD_STDOUT, FD_STDERR, FD_FB };
+enum { FD_STDIN, FD_STDOUT, FD_STDERR, FD_EVENTS, FD_FB, FD_DISPINFO };
 
 size_t invalid_read(void *buf, size_t offset, size_t len) {
   panic("should not reach here");
@@ -27,11 +27,20 @@ size_t invalid_write(const void *buf, size_t offset, size_t len) {
   return 0;
 }
 
+/* VFS */
+size_t serial_write(const void *buf, size_t offset, size_t len);
+size_t events_read(void *buf, size_t offset, size_t len);
+size_t dispinfo_read(void *buf, size_t offset, size_t len);
+size_t fb_write(const void *buf, size_t offset, size_t len);
+
 /* This is the information about all files in disk. */
 static Finfo file_table[] __attribute__((used)) = {
     [FD_STDIN] = {"stdin", 0, 0, invalid_read, invalid_write},
-    [FD_STDOUT] = {"stdout", 0, 0, invalid_read, invalid_write},
-    [FD_STDERR] = {"stderr", 0, 0, invalid_read, invalid_write},
+    [FD_STDOUT] = {"stdout", 0, 0, invalid_read, serial_write},
+    [FD_STDERR] = {"stderr", 0, 0, invalid_read, serial_write},
+    [FD_EVENTS] = {"/dev/events", 0, 0, events_read, invalid_write},
+    [FD_FB] = {"/dev/fb", 0, 0, invalid_read, fb_write},
+    [FD_DISPINFO] = {"/proc/dispinfo", 0, 0, dispinfo_read, invalid_write},
 #include "files.h"
 };
 
@@ -39,76 +48,93 @@ void init_fs() {
   // TODO: initialize the size of /dev/fb
 }
 
-int fs_open(const char *pathname, int flags, int mode) {
-  int i;
-  for (i = 0; i < sizeof(file_table) / sizeof(Finfo); i++) {
-    if (strcmp(file_table[i].name, pathname) == 0) {
+size_t file_load(int fd) { return file_table[fd].disk_offset; }
+/********************************File System********************************/
+
+int fs_open(const char *pathname, int flag, int modes) {
+  int file_num = sizeof(file_table) / sizeof(Finfo);
+
+  for (int i = 0; i < file_num; i++)
+    if (strcmp(pathname, file_table[i].name) == 0) {
       file_table[i].open_offset = 0;
       return i;
     }
-  }
-  panic("File not found: %s", pathname);
+
+  panic("File %s does not exist.", pathname);
   return -1;
 }
 
 size_t fs_read(int fd, void *buf, size_t len) {
-  Finfo *f = &file_table[fd];
-  if (f->read == NULL) {
-    // Regular file
-    if (f->open_offset + len > f->size) {
-      len = f->size - f->open_offset;
-    }
-    ramdisk_read(buf, f->disk_offset + f->open_offset, len);
-    f->open_offset += len;
-    return len;
-  } else {
-    // Device file with custom read function
-    return f->read(buf, f->open_offset, len);
+  // Log("read to addr %p", buf);
+  if (fd == FD_EVENTS || fd == FD_DISPINFO)
+    return file_table[fd].read(buf, 0, len);
+  size_t file_off = file_table[fd].open_offset;
+  // Log("reading %d bytes, offset is %d", len, file_off);
+
+  file_table[fd].open_offset += len;
+  if (file_table[fd].open_offset > file_table[fd].size) {
+    long lenth = file_table[fd].size - file_off;
+    // Log("len is %p", lenth);
+    if (lenth <= 0)
+      return 0;
   }
+  /***Reading len bytes from fd to buf***/
+  len = ramdisk_read(buf, file_table[fd].disk_offset + file_off, len);
+  // Log("len is %p\n", len);
+  return len;
 }
 
 size_t fs_write(int fd, const void *buf, size_t len) {
-  Finfo *f = &file_table[fd];
-  if (f->write == NULL) {
-    // Regular file (write not supported for now, or use ramdisk_write if
-    // needed) For now, let's assume we can write to ramdisk if needed, but
-    // usually we don't write to regular files in this lab yet? The lab guide
-    // says "write to regular file is not supported", but let's implement it for
-    // completeness if we want, or just ignore/panic. However, the prompt
-    // implies we need fs_write. Let's implement it similar to read.
-    if (f->open_offset + len > f->size) {
-      // In a real FS, we would extend the file. Here, we can't easily extend.
-      // Let's just clamp to size or allow overwriting within bounds.
-      // For simplicity and safety in this static FS:
-      len = f->size - f->open_offset;
-    }
-    ramdisk_write(buf, f->disk_offset + f->open_offset, len);
-    f->open_offset += len;
-    return len;
-  } else {
-    // Device file
-    return f->write(buf, f->open_offset, len);
+  if (fd == FD_STDOUT || fd == FD_STDERR)
+    return file_table[fd].write(buf, 0, len);
+
+  else if (fd == FD_FB) {
+    int retlen = file_table[fd].write(buf, file_table[fd].open_offset, len);
+    file_table[fd].open_offset += retlen;
+    return retlen;
   }
+
+  size_t file_off = file_table[fd].open_offset;
+  if (file_off >= file_table[fd].size)
+    return 0;
+
+  size_t wlen = (file_off + len > file_table[fd].size)
+                    ? file_table[fd].size - file_off
+                    : len;
+  file_table[fd].open_offset += wlen;
+  // Log("file offset is %d\n", file_table[fd].file_offset);
+  ramdisk_write(buf, file_table[fd].disk_offset + file_off, wlen);
+  return wlen;
 }
 
-size_t fs_lseek(int fd, size_t offset, int whence) {
-  Finfo *f = &file_table[fd];
+off_t fs_lseek(int fd, off_t offset, int whence) {
+  off_t tmp = file_table[fd].open_offset;
+
   switch (whence) {
   case SEEK_SET:
-    f->open_offset = offset;
+    tmp = offset;
     break;
+
   case SEEK_CUR:
-    f->open_offset += offset;
+    tmp = file_table[fd].open_offset + offset;
     break;
+
   case SEEK_END:
-    f->open_offset = f->size + offset;
+    tmp = file_table[fd].size + offset;
     break;
+
   default:
-    panic("Invalid whence: %d", whence);
+    Log("Invalid whence");
+    break;
   }
-  // Clamp offset to file size? Standard lseek allows seeking past end.
-  // But for read/write we check bounds. Let's keep it simple.
-  return f->open_offset;
+
+  file_table[fd].open_offset = tmp;
+  // Log("whence is %d, file offset is %d",whence ,tmp);
+  return tmp;
 }
 
-int fs_close(int fd) { return 0; }
+int fs_close(int fd) {
+  file_table[fd].open_offset = 0;
+
+  return 0;
+}
