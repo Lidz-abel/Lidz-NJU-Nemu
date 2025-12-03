@@ -32,7 +32,7 @@ void init_proc() {
   naive_uload(NULL, "/bin/bird");
   // naive_uload(NULL, "/bin/nterm");
 }
-
+// 2025-12-03 22:11:26
 Context *schedule(Context *prev) {
   // printf("ready to schedule\n");
   /*
