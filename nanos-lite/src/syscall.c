@@ -15,6 +15,7 @@ void do_syscall(Context *c) {
 
   switch (arg[0]) {
   case SYS_exit:
+    Log("SYS_exit with code %d", arg[1]);
     halt(arg[1]);
     break;
   case SYS_yield:
