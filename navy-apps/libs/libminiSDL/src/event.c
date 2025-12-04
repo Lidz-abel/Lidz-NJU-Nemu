@@ -21,7 +21,7 @@ int SDL_PollEvent(SDL_Event *ev) {
   if (p)
     *p = '\0';
 
-  // printf("[SDL_PollEvent] Received: '%s'\n", buf);
+  printf("[SDL_PollEvent] Received: '%s'\n", buf);
 
   // Parse event format: "kd KEYNAME" or "ku KEYNAME"
   char *key_event = buf;
@@ -36,18 +36,15 @@ int SDL_PollEvent(SDL_Event *ev) {
 
     // Skip "kd " or "ku " prefix
     char *key_name = key_event + 3;
-    // printf("[SDL_PollEvent] Parsing key: '%s'\n", key_name);
+    printf("[SDL_PollEvent] Parsing key: '%s'\n", key_name);
 
     // Match keyname
     for (int i = 0; i < sizeof(keyname) / sizeof(keyname[0]); i++) {
       if (strcmp(key_name, keyname[i]) == 0) {
         ev->key.keysym.sym = i;
-        printf("[SDL_PollEvent] Matched key '%s' to index %d, type=%d\n",
-               key_name, i, ev->type);
         return 1;
       }
     }
-    printf("[SDL_PollEvent] Failed to match key: '%s'\n", key_name);
   }
 
   return 0;
