@@ -11,10 +11,11 @@ int SDL_PushEvent(SDL_Event *ev) { return 0; }
 
 int SDL_PollEvent(SDL_Event *ev) {
   char buf[64];
-  // Non-blocking: return 0 immediately if no event
-  if (!NDL_PollEvent(buf, sizeof(buf))) {
+  int len = NDL_PollEvent(buf, sizeof(buf) - 1);
+  if (len <= 0) {
     return 0;
   }
+  buf[len] = '\0';
 
   char *p = strchr(buf, '\n');
   if (p)
