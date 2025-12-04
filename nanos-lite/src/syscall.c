@@ -34,6 +34,7 @@ void do_syscall(Context *c) {
     break;
   case SYS_close:
     c->GPRx = fs_close(arg[1]);
+    Log("SYS_close(%d) = %d", arg[1], c->GPRx);
     break;
   case SYS_lseek:
     c->GPRx = fs_lseek(arg[1], arg[2], arg[3]);
