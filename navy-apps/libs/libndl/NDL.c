@@ -74,13 +74,14 @@ void NDL_DrawRect(uint32_t *pixels, int x, int y, int w, int h) {
     w = cv_w;
     h = cv_h;
   }
-  int fd = open("/dev/fb", O_WRONLY, 0);
+  if (fbdev == -1) {
+    fbdev = open("/dev/fb", O_WRONLY, 0);
+  }
   for (int i = 0; i < h; i++) {
     int offset = (ord_y + y + i) * fb_w + (ord_x + x);
-    lseek(fd, offset * 4, SEEK_SET);
-    write(fd, pixels + i * w, w * 4);
+    lseek(fbdev, offset * 4, SEEK_SET);
+    write(fbdev, pixels + i * w, w * 4);
   }
-  close(fd);
 }
 
 void NDL_OpenAudio(int freq, int channels, int samples) {}
