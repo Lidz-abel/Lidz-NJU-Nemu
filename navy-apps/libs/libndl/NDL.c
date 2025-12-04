@@ -24,8 +24,10 @@ uint32_t NDL_GetTicks() {
 int NDL_PollEvent(char *buf, int len) {
   if (evtdev == -1) {
     evtdev = open("/dev/events", 0, 0);
+    printf("[NDL_PollEvent] Opened /dev/events, fd=%d\n", evtdev);
   }
   int ret = read(evtdev, buf, len);
+  // printf("[NDL_PollEvent] read fd=%d, ret=%d\n", evtdev, ret);
   return ret > 0 ? 1 : 0;
 }
 
