@@ -27,9 +27,7 @@ int NDL_PollEvent(char *buf, int len) {
     printf("[NDL_PollEvent] Opened /dev/events, fd=%d\n", evtdev);
   }
   int ret = read(evtdev, buf, len);
-  if (ret > 0) {
-    printf("[NDL_PollEvent] read fd=%d, ret=%d, buf='%s'\n", evtdev, ret, buf);
-  }
+  // printf("[NDL_PollEvent] read fd=%d, ret=%d\n", evtdev, ret);
   return ret > 0 ? 1 : 0;
 }
 

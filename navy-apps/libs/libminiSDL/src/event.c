@@ -87,10 +87,8 @@ int SDL_PeepEvents(SDL_Event *ev, int numevents, int action, uint32_t mask) {
 
 uint8_t *SDL_GetKeyState(int *numkeys) {
   SDL_Event ev;
-  int event_count = 0;
   // Process ALL pending events, not just one
-  while (SDL_PollEvent(&ev)) {
-    event_count++;
+  if (SDL_PollEvent(&ev)) {
     switch (ev.type) {
     case SDL_KEYUP:
       printf("[SDL_GetKeyState] KEYUP: key=%d\n", ev.key.keysym.sym);
@@ -105,9 +103,6 @@ uint8_t *SDL_GetKeyState(int *numkeys) {
     default:
       break;
     }
-  }
-  if (event_count > 0) {
-    printf("[SDL_GetKeyState] Processed %d events\n", event_count);
   }
   return sdl_keystate;
 }
