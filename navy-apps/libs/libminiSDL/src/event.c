@@ -39,9 +39,14 @@ int SDL_PollEvent(SDL_Event *ev) {
     printf("[SDL_PollEvent] Parsing key: '%s'\n", key_name);
 
     // Match keyname
-    for (int i = 0; i < sizeof(keyname) / sizeof(keyname[0]); i++) {
+    int array_size = sizeof(keyname) / sizeof(keyname[0]);
+    printf("[SDL_PollEvent] Array size: %d\n", array_size);
+    for (int i = 0; i < array_size; i++) {
+      // printf("Comparing '%s' with '%s'\n", key_name, keyname[i]);
       if (strcmp(key_name, keyname[i]) == 0) {
         ev->key.keysym.sym = i;
+        printf("[SDL_PollEvent] Matched key '%s' to index %d, type=%d\n",
+               key_name, i, ev->type);
         return 1;
       }
     }
