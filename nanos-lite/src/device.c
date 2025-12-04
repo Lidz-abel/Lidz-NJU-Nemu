@@ -28,6 +28,8 @@ size_t events_read(void *buf, size_t offset, size_t len) {
   const char *event_type = ev.keydown ? "kd" : "ku";
 
   int ret = snprintf(buf, len, "%s %s\n", event_type, key_name);
+  Log("[events_read] keycode=%d, keydown=%d, event='%s %s'", ev.keycode,
+      ev.keydown, event_type, key_name);
   return ret;
 }
 
