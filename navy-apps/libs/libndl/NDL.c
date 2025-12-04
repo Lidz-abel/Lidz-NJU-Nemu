@@ -28,7 +28,7 @@ int NDL_PollEvent(char *buf, int len) {
   }
   int ret = read(evtdev, buf, len);
   // printf("[NDL_PollEvent] read fd=%d, ret=%d\n", evtdev, ret);
-  return ret > 0 ? 1 : 0;
+  return ret;
 }
 
 void NDL_OpenCanvas(int *w, int *h) {
