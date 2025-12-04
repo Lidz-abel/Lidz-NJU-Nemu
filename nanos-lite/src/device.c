@@ -21,6 +21,11 @@ size_t serial_write(const void *buf, size_t offset, size_t len) {
 size_t events_read(void *buf, size_t offset, size_t len) {
   AM_INPUT_KEYBRD_T ev = io_read(AM_INPUT_KEYBRD);
   if (ev.keycode == AM_KEY_NONE) {
+    // static int count = 0;
+    // count++;
+    // if (count % 1000 == 0) {
+    //   Log("[events_read] No key event (count=%d)", count);
+    // }
     return 0;
   }
 
@@ -28,6 +33,8 @@ size_t events_read(void *buf, size_t offset, size_t len) {
   const char *event_type = ev.keydown ? "kd" : "ku";
 
   int ret = snprintf(buf, len, "%s %s\n", event_type, key_name);
+  Log("[events_read] keycode=%d, keydown=%d, event='%s %s'", ev.keycode,
+      ev.keydown, event_type, key_name);
   return ret;
 }
 
