@@ -22,9 +22,14 @@ static void sh_banner() {
 static void sh_prompt() { sh_printf("sh> "); }
 
 static void sh_handle_cmd(const char *cmd) {
+  // Debug: print that we received a command
+  sh_printf("[DEBUG] sh_handle_cmd called with: '%s'\n", cmd ? cmd : "(null)");
+
   // Skip empty commands
-  if (!cmd || !*cmd)
+  if (!cmd || !*cmd) {
+    sh_printf("[DEBUG] Empty command, returning\n");
     return;
+  }
 
   // Parse command - extract first token (program path)
   char cmdline[256];
@@ -33,8 +38,13 @@ static void sh_handle_cmd(const char *cmd) {
 
   // Simple tokenization - get first word
   char *prog = strtok(cmdline, " \t\n");
-  if (!prog)
+  if (!prog) {
+    sh_printf("[DEBUG] No program found after tokenization\n");
     return;
+  }
+
+  // Debug: print the program we're about to execute
+  sh_printf("[DEBUG] About to execve: '%s'\n", prog);
 
   // Execute the program via execve
   char *argv[] = {prog, NULL};
