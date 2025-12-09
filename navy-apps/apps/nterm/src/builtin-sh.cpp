@@ -1,6 +1,7 @@
 #include <SDL.h>
 #include <nterm.h>
 #include <stdarg.h>
+#include <stdio.h>
 #include <string.h>
 #include <unistd.h>
 
@@ -22,11 +23,19 @@ static void sh_banner() {
 static void sh_prompt() { sh_printf("sh> "); }
 
 static void sh_handle_cmd(const char *cmd) {
-  // Debug: print that we received a command
+  // Debug: print that we received a command (to stderr for logging)
+  char debug_buf[512];
+  int debug_len = snprintf(debug_buf, sizeof(debug_buf),
+                           "[DEBUG] sh_handle_cmd called with: '%s'\n",
+                           cmd ? cmd : "(null)");
+  write(2, debug_buf, debug_len);
+
+  // Also print to terminal
   sh_printf("[DEBUG] sh_handle_cmd called with: '%s'\n", cmd ? cmd : "(null)");
 
   // Skip empty commands
   if (!cmd || !*cmd) {
+    write(2, "[DEBUG] Empty command, returning\n", 33);
     sh_printf("[DEBUG] Empty command, returning\n");
     return;
   }
@@ -39,11 +48,15 @@ static void sh_handle_cmd(const char *cmd) {
   // Simple tokenization - get first word
   char *prog = strtok(cmdline, " \t\n");
   if (!prog) {
+    write(2, "[DEBUG] No program found after tokenization\n", 44);
     sh_printf("[DEBUG] No program found after tokenization\n");
     return;
   }
 
   // Debug: print the program we're about to execute
+  debug_len = snprintf(debug_buf, sizeof(debug_buf),
+                       "[DEBUG] About to execve: '%s'\n", prog);
+  write(2, debug_buf, debug_len);
   sh_printf("[DEBUG] About to execve: '%s'\n", prog);
 
   // Execute the program via execve
