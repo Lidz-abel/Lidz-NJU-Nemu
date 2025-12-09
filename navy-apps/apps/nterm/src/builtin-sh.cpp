@@ -1,7 +1,8 @@
+#include <SDL.h>
 #include <nterm.h>
 #include <stdarg.h>
+#include <string.h>
 #include <unistd.h>
-#include <SDL.h>
 
 char handle_key(SDL_Event *ev);
 
@@ -18,11 +19,30 @@ static void sh_banner() {
   sh_printf("Built-in Shell in NTerm (NJU Terminal)\n\n");
 }
 
-static void sh_prompt() {
-  sh_printf("sh> ");
-}
+static void sh_prompt() { sh_printf("sh> "); }
 
 static void sh_handle_cmd(const char *cmd) {
+  // Skip empty commands
+  if (!cmd || !*cmd)
+    return;
+
+  // Parse command - extract first token (program path)
+  char cmdline[256];
+  strncpy(cmdline, cmd, sizeof(cmdline) - 1);
+  cmdline[sizeof(cmdline) - 1] = '\0';
+
+  // Simple tokenization - get first word
+  char *prog = strtok(cmdline, " \t\n");
+  if (!prog)
+    return;
+
+  // Execute the program via execve
+  char *argv[] = {prog, NULL};
+  char *envp[] = {NULL};
+  execve(prog, argv, envp);
+
+  // If execve returns, it failed
+  sh_printf("Failed to execute: %s\n", prog);
 }
 
 void builtin_sh_run() {
