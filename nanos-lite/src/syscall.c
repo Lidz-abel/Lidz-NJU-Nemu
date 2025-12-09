@@ -4,6 +4,9 @@
 #include <memory.h>
 #include <proc.h>
 #include <sys/time.h>
+
+extern void naive_uload(PCB *pcb, const char *filename);
+
 void do_syscall(Context *c) {
   uintptr_t arg[4];
   arg[0] = c->GPR1;
@@ -16,7 +19,7 @@ void do_syscall(Context *c) {
   switch (arg[0]) {
   case SYS_exit:
     Log("SYS_exit with code %d", arg[1]);
-    halt(arg[1]);
+    naive_uload(NULL, "/bin/menu");
     break;
   case SYS_yield:
     yield();
@@ -55,6 +58,10 @@ void do_syscall(Context *c) {
     tv->tv_sec = us / 1000000;
     tv->tv_usec = us % 1000000;
     c->GPRx = 0;
+    break;
+  case SYS_execve:
+    Log("SYS_execve(\"%s\")", (const char *)arg[1]);
+    naive_uload(NULL, (const char *)arg[1]);
     break;
   default:
     panic("Unhandled syscall ID = %d", arg[0]);

@@ -28,9 +28,9 @@ void init_proc() {
   // naive_uload(NULL, "/bin/timer-test");
   //  load program here
   // naive_uload(NULL, "/bin/bmp-test");
-  // naive_uload(NULL, "/bin/menu");
+  naive_uload(NULL, "/bin/menu");
   // naive_uload(NULL, "/bin/bird");
-  naive_uload(NULL, "/bin/pal");
+  // naive_uload(NULL, "/bin/pal");
   //  naive_uload(NULL, "/bin/nterm");
 }
 // 2025-12-03 22:11:26
