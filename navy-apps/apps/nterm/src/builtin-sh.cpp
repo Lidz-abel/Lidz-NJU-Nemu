@@ -69,8 +69,13 @@ static void sh_handle_cmd(const char *cmd) {
 }
 
 void builtin_sh_run() {
+  // Debug: Confirm this function is called
+  write(2, "[BUILTIN_SH_RUN] Starting built-in shell\n", 41);
+
   sh_banner();
   sh_prompt();
+
+  write(2, "[BUILTIN_SH_RUN] Entering main loop\n", 36);
 
   while (1) {
     SDL_Event ev;
