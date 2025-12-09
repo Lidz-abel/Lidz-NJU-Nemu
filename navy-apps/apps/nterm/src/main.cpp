@@ -13,17 +13,6 @@ void builtin_sh_run();
 void extern_app_run(const char *app_path);
 
 int main(int argc, char *argv[]) {
-  // Debug: print argc and argv
-  char debug_buf[256];
-  int len =
-      snprintf(debug_buf, sizeof(debug_buf), "[NTERM_MAIN] argc=%d\n", argc);
-  write(2, debug_buf, len);
-  for (int i = 0; i < argc && i < 5; i++) {
-    len = snprintf(debug_buf, sizeof(debug_buf), "[NTERM_MAIN] argv[%d]='%s'\n",
-                   i, argv[i]);
-    write(2, debug_buf, len);
-  }
-
   SDL_Init(0);
   font = new BDF_Font(font_fname);
 
@@ -35,12 +24,8 @@ int main(int argc, char *argv[]) {
   term = new Terminal(W, H);
 
   if (argc < 2) {
-    write(2, "[NTERM_MAIN] Calling builtin_sh_run()\n", 38);
     builtin_sh_run();
   } else {
-    len = snprintf(debug_buf, sizeof(debug_buf),
-                   "[NTERM_MAIN] Calling extern_app_run(\"%s\")\n", argv[1]);
-    write(2, debug_buf, len);
     extern_app_run(argv[1]);
   }
 
