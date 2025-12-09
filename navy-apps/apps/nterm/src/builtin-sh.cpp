@@ -76,8 +76,26 @@ void builtin_sh_run() {
     SDL_Event ev;
     if (SDL_PollEvent(&ev)) {
       if (ev.type == SDL_KEYUP || ev.type == SDL_KEYDOWN) {
-        const char *res = term->keypress(handle_key(&ev));
+        char ch = handle_key(&ev);
+
+        // Debug: log every keypress
+        if (ch != '\0') {
+          char debug_buf[128];
+          int len =
+              snprintf(debug_buf, sizeof(debug_buf),
+                       "[KEYPRESS] ch='%c' (0x%02x)\n", ch, (unsigned char)ch);
+          write(2, debug_buf, len);
+        }
+
+        const char *res = term->keypress(ch);
+
+        // Debug: log when keypress returns a result
         if (res) {
+          char debug_buf[512];
+          int len = snprintf(debug_buf, sizeof(debug_buf),
+                             "[KEYPRESS RESULT] res='%s'\n", res);
+          write(2, debug_buf, len);
+
           sh_handle_cmd(res);
           sh_prompt();
         }
