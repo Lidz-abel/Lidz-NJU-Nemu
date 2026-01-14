@@ -16,6 +16,10 @@ Context* __am_irq_handle(Context *c) {
   if (user_handler) {
     Event ev = {0};
     
+    // 调试：检查中断状态
+    // printf("__am_irq_handle: mcause=0x%x, mstatus=0x%x, MIE=%d\n", 
+    //        c->mcause, c->mstatus, (c->mstatus >> 3) & 1);
+    
     // RISC-V 异常号检查
     switch (c->mcause) {
       case 11: // 0x0b: Environment call from M-mode

@@ -17,4 +17,9 @@
 
 void dev_raise_intr() {
   cpu.INTR = true;
+  // 调试：记录中断触发
+  static int count = 0;
+  if (count < 10) {
+    printf("dev_raise_intr called, count=%d\n", ++count);
+  }
 }
