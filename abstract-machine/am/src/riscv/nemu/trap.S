@@ -47,10 +47,14 @@ __am_asm_trap:
   sw t1, 33*4(sp) # mstatus
   sw t2, 34*4(sp) # mepc
 
-  # 4. 填充占位符 (PA4.1 暂时不用，置0防止野指针)
+  # 4. 保存 pdir (从 satp 寄存器获取当前页目录)
+  csrr t0, satp
+  slli t0, t0, 12  # satp.PPN << 12 = 页目录物理地址
+  sw t0, 37*4(sp) # pdir
+  
+  # 填充其他占位符
   sw x0, 35*4(sp) # mscratch
   sw x0, 36*4(sp) # np
-  sw x0, 37*4(sp) # pdir
 
   # 5. 调用 C 语言处理函数
   mv a0, sp       # 参数1：当前的 Context 指针
