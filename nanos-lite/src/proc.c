@@ -42,9 +42,13 @@ void init_proc() {
 
 // 调度函数
 Context *schedule(Context *prev) {
+  // 保存当前进程的上下文
   current->cp = prev;
-  // PA4.4 测试：只运行单个进程
-  current = &pcb[0];
+  
+  // PA4.4 测试：只运行单个进程，所以不切换
+  // current = &pcb[0];  // 不要切换current
+  
+  // 返回当前进程的上下文（即刚才保存的prev）
   return current->cp;
 }
 
