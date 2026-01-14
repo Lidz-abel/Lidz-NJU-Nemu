@@ -61,8 +61,14 @@ void __am_get_cur_as(Context *c) {
 }
 
 void __am_switch(Context *c) {
-  if (vme_enable && c->pdir != NULL) {
-    set_satp(c->pdir);
+  if (vme_enable) {
+    if (c->pdir != NULL) {
+      // Switch to user process address space
+      set_satp(c->pdir);
+    } else {
+      // Switch to kernel address space (for kernel threads)
+      set_satp(kas.ptr);
+    }
   }
 }
 
