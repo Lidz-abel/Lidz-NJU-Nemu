@@ -42,28 +42,30 @@ void init_proc() {
   // 配置1: 两个内核线程
   // context_kload(&pcb[1], hello_fun, "B");
   
-  // 配置2: 一个内核线程 + 一个用户进程 (取消注释以测试)
+  // 配置2: 测试 dummy 程序 (最简单的用户进程)
+  char *dummy_argv[] = {"/bin/dummy", NULL};
+  char *dummy_envp[] = {NULL};
+  context_uload(&pcb[0], "/bin/dummy", dummy_argv, dummy_envp);
+  
+  // 配置3: 一个内核线程 + 一个用户进程 (取消注释以测试)
   // context_kload(&pcb[0], hello_fun, "A");
   // char *argv[] = {NULL};
   // char *envp[] = {NULL};
   // context_uload(&pcb[1], "/bin/hello", argv, envp);
   
-  // 配置3: 测试 PAL 带 --skip 参数 (取消注释以测试)
+  // 配置4: 测试 PAL 带 --skip 参数 (取消注释以测试)
   // char *pal_argv[] = {"/bin/pal", "--skip", NULL};
   // char *pal_envp[] = {NULL};
   // context_uload(&pcb[0], "/bin/pal", pal_argv, pal_envp);
   // context_kload(&pcb[1], hello_fun, "B");
   
-  // 配置4: 测试 SYS_execve (exec-test)
+  // 配置5: 测试 SYS_execve (exec-test)
   // char *exec_argv[] = {"/bin/exec-test", NULL};
   // char *exec_envp[] = {NULL};
   // context_uload(&pcb[0], "/bin/exec-test", exec_argv, exec_envp);
   // context_kload(&pcb[1], hello_fun, "B");
   
-  // 配置5: 直接启动 nterm (取消注释以测试)
-  naive_uload(NULL, "/bin/nterm");
-  
-  // 配置4: 直接启动 nterm (取消注释以测试)
+  // 配置6: 直接启动 nterm (取消注释以测试)
   // naive_uload(NULL, "/bin/nterm");
 }
 

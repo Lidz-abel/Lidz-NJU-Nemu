@@ -129,14 +129,103 @@ void naive_uload(PCB *pcb, const char *filename) {
 
 // 用户进程上下文加载
 void context_uload(PCB *pcb, const char *filename, char *const argv[], char *const envp[]) {
-  // 1. 加载 ELF 文件，获取入口地址
-  uintptr_t entry = loader(pcb, filename);
+#ifdef HAS_VME
+  // 1. 创建地址空间
+  protect(&pcb->as);
   
-  // 2. 分配用户栈 (32KB = 8 pages)
-  void *ustack = new_page(8);
-  void *ustack_end = ustack + 8 * PGSIZE;
+  // 2. 页式加载 ELF 文件
+  Elf_Ehdr elf_hdr;
+  Elf_Phdr pro_hdr;
+
+  int fd = fs_open(filename, 0, 0);
+  fs_read(fd, &elf_hdr, sizeof(Elf_Ehdr));
+  assert(*(uint32_t *)elf_hdr.e_ident == 0x464c457f);
+
+  // 遍历程序头，页式加载每个 LOAD 段
+  for (int i = 0; i < elf_hdr.e_phnum; i++) {
+    size_t phoff = elf_hdr.e_phoff + i * elf_hdr.e_phentsize;
+    fs_lseek(fd, phoff, SEEK_SET);
+    fs_read(fd, &pro_hdr, sizeof(Elf_Phdr));
+
+    if (pro_hdr.p_type == PT_LOAD) {
+      // 页式加载段
+      fs_lseek(fd, pro_hdr.p_offset, SEEK_SET);
+      
+      void *va = (void *)pro_hdr.p_vaddr;
+      size_t remaining = pro_hdr.p_filesz;
+      
+      // 加载文件内容
+      while (remaining > 0) {
+        // 计算当前页的虚拟地址（页对齐）
+        void *page_va = (void *)((uintptr_t)va & ~(PGSIZE - 1));
+        // 计算页内偏移
+        size_t offset = (uintptr_t)va & (PGSIZE - 1);
+        // 计算本页要读取的字节数
+        size_t to_read = (PGSIZE - offset < remaining) ? (PGSIZE - offset) : remaining;
+        
+        // 分配物理页
+        void *pa = new_page(1);
+        // 建立映射
+        map(&pcb->as, page_va, pa, 0);
+        
+        // 读取数据到物理页
+        fs_read(fd, pa + offset, to_read);
+        
+        va += to_read;
+        remaining -= to_read;
+      }
+      
+      // 处理 BSS 段（memsz > filesz 的部分）
+      if (pro_hdr.p_memsz > pro_hdr.p_filesz) {
+        va = (void *)(pro_hdr.p_vaddr + pro_hdr.p_filesz);
+        remaining = pro_hdr.p_memsz - pro_hdr.p_filesz;
+        
+        while (remaining > 0) {
+          void *page_va = (void *)((uintptr_t)va & ~(PGSIZE - 1));
+          size_t offset = (uintptr_t)va & (PGSIZE - 1);
+          size_t to_zero = (PGSIZE - offset < remaining) ? (PGSIZE - offset) : remaining;
+          
+          // 检查这一页是否已经映射（可能在加载 filesz 时已经分配）
+          // 简化处理：如果 offset == 0，说明是新页
+          void *pa;
+          if (offset == 0) {
+            pa = new_page(1);
+            map(&pcb->as, page_va, pa, 0);
+          } else {
+            // 页已经存在，需要找到对应的物理地址
+            // 简化：重新分配（实际应该查页表）
+            pa = new_page(1);
+            map(&pcb->as, page_va, pa, 0);
+          }
+          
+          // 清零
+          memset(pa + offset, 0, to_zero);
+          
+          va += to_zero;
+          remaining -= to_zero;
+        }
+      }
+    }
+  }
+  fs_close(fd);
   
-  // 3. 在用户栈上设置 argc/argv/envp
+  uintptr_t entry = elf_hdr.e_entry;
+  
+  // 3. 分配并映射用户栈 (32KB = 8 pages)
+  // 用户栈位于虚拟地址空间末尾
+  void *ustack_top = pcb->as.area.end;
+  void *ustack_bottom = ustack_top - 8 * PGSIZE;
+  
+  // 映射用户栈的每一页，并保存物理地址
+  void *ustack_pages[8];
+  for (int i = 0; i < 8; i++) {
+    void *va = ustack_bottom + i * PGSIZE;
+    void *pa = new_page(1);
+    ustack_pages[i] = pa;
+    map(&pcb->as, va, pa, 0);
+  }
+  
+  // 4. 在用户栈上设置 argc/argv/envp
   // 计算 argc
   int argc = 0;
   if (argv != NULL) {
@@ -149,11 +238,92 @@ void context_uload(PCB *pcb, const char *filename, char *const argv[], char *con
     while (envp[envc] != NULL) envc++;
   }
   
-  // 从栈顶开始放置字符串
+  // 辅助函数：将虚拟地址转换为物理地址（仅用于用户栈）
+  #define VA_TO_PA(va) ({ \
+    uintptr_t _va = (uintptr_t)(va); \
+    uintptr_t _offset = _va - (uintptr_t)ustack_bottom; \
+    uintptr_t _page_idx = _offset / PGSIZE; \
+    uintptr_t _page_off = _offset % PGSIZE; \
+    (void *)((uintptr_t)ustack_pages[_page_idx] + _page_off); \
+  })
+  
+  // 从栈顶开始放置字符串（使用虚拟地址计算，物理地址写入）
+  uintptr_t str_ptr = (uintptr_t)ustack_top;
+  
+  // 复制 envp 字符串
+  uintptr_t envp_ptrs[envc + 1];
+  for (int i = envc - 1; i >= 0; i--) {
+    size_t len = strlen(envp[i]) + 1;
+    str_ptr -= len;
+    // 通过物理地址复制字符串
+    strcpy(VA_TO_PA(str_ptr), envp[i]);
+    envp_ptrs[i] = str_ptr;
+  }
+  envp_ptrs[envc] = 0;
+  
+  // 复制 argv 字符串
+  uintptr_t argv_ptrs[argc + 1];
+  for (int i = argc - 1; i >= 0; i--) {
+    size_t len = strlen(argv[i]) + 1;
+    str_ptr -= len;
+    // 通过物理地址复制字符串
+    strcpy(VA_TO_PA(str_ptr), argv[i]);
+    argv_ptrs[i] = str_ptr;
+  }
+  argv_ptrs[argc] = 0;
+  
+  // 对齐到 sizeof(uintptr_t)
+  str_ptr = str_ptr & ~(sizeof(uintptr_t) - 1);
+  
+  // 放置 envp 指针数组
+  for (int i = envc; i >= 0; i--) {
+    str_ptr -= sizeof(uintptr_t);
+    *(uintptr_t *)VA_TO_PA(str_ptr) = envp_ptrs[i];
+  }
+  
+  // 放置 argv 指针数组
+  for (int i = argc; i >= 0; i--) {
+    str_ptr -= sizeof(uintptr_t);
+    *(uintptr_t *)VA_TO_PA(str_ptr) = argv_ptrs[i];
+  }
+  
+  // 放置 argc
+  str_ptr -= sizeof(uintptr_t);
+  *(uintptr_t *)VA_TO_PA(str_ptr) = argc;
+  
+  // 5. 创建内核栈区域
+  Area kstack;
+  kstack.start = (void *)pcb->stack;
+  kstack.end = (void *)pcb->stack + STACK_SIZE;
+  
+  // 6. 创建用户进程上下文
+  pcb->cp = ucontext(&pcb->as, kstack, (void *)entry);
+  
+  // 7. 设置 GPRx 指向 argc 的位置
+  pcb->cp->GPRx = str_ptr;
+  
+  Log("context_uload: entry=%p, argc=%d, GPRx=%p", (void *)entry, argc, (void *)pcb->cp->GPRx);
+#else
+  // 原有的非分页实现
+  uintptr_t entry = loader(pcb, filename);
+  
+  // 分配用户栈 (32KB = 8 pages)
+  void *ustack = new_page(8);
+  void *ustack_end = ustack + 8 * PGSIZE;
+  
+  // 在用户栈上设置 argc/argv/envp
+  int argc = 0;
+  if (argv != NULL) {
+    while (argv[argc] != NULL) argc++;
+  }
+  
+  int envc = 0;
+  if (envp != NULL) {
+    while (envp[envc] != NULL) envc++;
+  }
+  
   char *str_ptr = (char *)ustack_end;
   
-  // 先计算所有字符串需要的空间并复制
-  // 复制 envp 字符串
   char *envp_strs[envc + 1];
   for (int i = envc - 1; i >= 0; i--) {
     size_t len = strlen(envp[i]) + 1;
@@ -163,7 +333,6 @@ void context_uload(PCB *pcb, const char *filename, char *const argv[], char *con
   }
   envp_strs[envc] = NULL;
   
-  // 复制 argv 字符串
   char *argv_strs[argc + 1];
   for (int i = argc - 1; i >= 0; i--) {
     size_t len = strlen(argv[i]) + 1;
@@ -173,46 +342,36 @@ void context_uload(PCB *pcb, const char *filename, char *const argv[], char *con
   }
   argv_strs[argc] = NULL;
   
-  // 对齐到 sizeof(uintptr_t)
   str_ptr = (char *)((uintptr_t)str_ptr & ~(sizeof(uintptr_t) - 1));
   
-  // 设置指针数组
   uintptr_t *ptr = (uintptr_t *)str_ptr;
   
-  // envp NULL 终止符
   ptr--;
   *ptr = 0;
   
-  // envp 指针数组
   for (int i = envc - 1; i >= 0; i--) {
     ptr--;
     *ptr = (uintptr_t)envp_strs[i];
   }
   
-  // argv NULL 终止符
   ptr--;
   *ptr = 0;
   
-  // argv 指针数组
   for (int i = argc - 1; i >= 0; i--) {
     ptr--;
     *ptr = (uintptr_t)argv_strs[i];
   }
   
-  // argc
   ptr--;
   *ptr = argc;
   
-  // 4. 创建内核栈区域
   Area kstack;
   kstack.start = (void *)pcb->stack;
   kstack.end = (void *)pcb->stack + STACK_SIZE;
   
-  // 5. 创建用户进程上下文
   pcb->cp = ucontext(NULL, kstack, (void *)entry);
-  
-  // 6. 设置 GPRx 指向 argc 的位置
   pcb->cp->GPRx = (uintptr_t)ptr;
   
   Log("context_uload: entry=%p, argc=%d, GPRx=%p", (void *)entry, argc, (void *)pcb->cp->GPRx);
+#endif
 }

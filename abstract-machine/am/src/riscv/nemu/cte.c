@@ -36,6 +36,9 @@ Context* __am_irq_handle(Context *c) {
     assert(c != NULL);
   }
 
+  // 在返回前切换地址空间
+  __am_switch(c);
+
   return c;
 }
 
@@ -61,5 +64,7 @@ Context *kcontext(Area kstack, void (*entry)(void *), void *arg) {
   ctx->mstatus = 0x1800;
   // 设置 mcause 为 ecall (11)，这样第一次调度时不会触发 EVENT_ERROR
   ctx->mcause = 11;
+  // 内核线程不需要地址空间切换
+  ctx->pdir = NULL;
   return ctx;
 }
