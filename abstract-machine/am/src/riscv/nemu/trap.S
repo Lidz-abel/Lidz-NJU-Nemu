@@ -66,6 +66,11 @@ __am_asm_trap:
   # 7. 恢复 CSR
   lw t1, 33*4(sp) # mstatus
   lw t2, 34*4(sp) # mepc
+  
+  # 调试：打印mstatus的值
+  # 注意：这里不能使用printf，因为会破坏寄存器
+  # 我们只能在C代码中添加调试
+  
   csrw mstatus, t1
   csrw mepc, t2
 

@@ -17,8 +17,11 @@ Context* __am_irq_handle(Context *c) {
     Event ev = {0};
     
     // 调试：检查中断状态
-    // printf("__am_irq_handle: mcause=0x%x, mstatus=0x%x, MIE=%d\n", 
-    //        c->mcause, c->mstatus, (c->mstatus >> 3) & 1);
+    static int irq_count = 0;
+    if (irq_count < 5) {
+      printf("__am_irq_handle #%d: mcause=0x%x, mstatus=0x%x, MIE=%d, MPIE=%d\n", 
+             ++irq_count, c->mcause, c->mstatus, (c->mstatus >> 3) & 1, (c->mstatus >> 7) & 1);
+    }
     
     // RISC-V 异常号检查
     switch (c->mcause) {
@@ -48,6 +51,12 @@ Context* __am_irq_handle(Context *c) {
     // 调用 Nanos-lite 注册的回调函数
     c = user_handler(ev, c);
     assert(c != NULL);
+    
+    // 调试：检查返回的上下文
+    if (irq_count <= 5) {
+      printf("__am_irq_handle returning: mstatus=0x%x, MIE=%d, MPIE=%d\n", 
+             c->mstatus, (c->mstatus >> 3) & 1, (c->mstatus >> 7) & 1);
+    }
   }
 
   // 在返回前切换地址空间
