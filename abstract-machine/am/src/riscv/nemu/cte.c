@@ -1,61 +1,61 @@
 #include <am.h>
-#include <klib.h>
 #include <riscv/riscv.h>
+#include <klib.h>
 
-static Context *(*user_handler)(Event, Context *) = NULL;
-extern void __am_get_cur_as(Context *c);
-extern void __am_switch(Context *c);
-
-#define SYSCALL_EVENT ((c->mcause >= 0) && (c->mcause < 20))
-
-Context *__am_irq_handle(Context *c) {
-  if (user_handler) {
-    Event ev = {0};
-    if (c->mcause == -1) {
-      ev.event = EVENT_YIELD;
-    } else if (c->mcause == 0x80000007) {
-      ev.event = EVENT_IRQ_TIMER;
-    } else if (SYSCALL_EVENT) {
-      if (c->GPR1 == -1) {
-        ev.event = EVENT_YIELD;
-      } else {
-        ev.event = EVENT_SYSCALL;
-      }
-    } else {
-      ev.event = EVENT_ERROR;
-    }
-
-    c = user_handler(ev, c);
-    assert(c != NULL);
-  }
-  __am_switch(c);
-  return c;
-}
+static Context* (*user_handler)(Event, Context*) = NULL;
 
 extern void __am_asm_trap(void);
 
-bool cte_init(Context *(*handler)(Event, Context *)) {
-  // initialize exception entry
+Context* __am_irq_handle(Context *c) {
+  if (user_handler) {
+    Event ev = {0};
+    
+    // RISC-V 异常号检查
+    switch (c->mcause) {
+      case 11: // 0x0b: Environment call from M-mode
+        // 检查系统调用号 (存放在 a7 寄存器，即 gpr[17])
+        if (c->gpr[17] == -1) {
+          ev.event = EVENT_YIELD;
+        } else {
+          ev.event = EVENT_SYSCALL;
+        }
+        
+        // 【关键修改】
+        // 既然你的 NEMU 硬件实现已经让 mepc 指向了下一条指令
+        // 这里就 ❌ 不要 ❌ 再执行 c->mepc += 4 了
+        // 否则会跳过 user 程序中的一条指令
+        break;
+
+      default: 
+        ev.event = EVENT_ERROR; 
+        break;
+    }
+
+    // 调用 Nanos-lite 注册的回调函数
+    c = user_handler(ev, c);
+    assert(c != NULL);
+  }
+
+  return c;
+}
+
+bool cte_init(Context*(*handler)(Event, Context*)) {
   asm volatile("csrw mtvec, %0" : : "r"(__am_asm_trap));
-
-  // register event handler
   user_handler = handler;
-
   return true;
 }
 
-Context *kcontext(Area kstack, void (*entry)(void *), void *arg) {
-  return NULL;
-}
-
 void yield() {
-#ifdef __riscv_e
-  asm volatile("li a5, -1; ecall");
-#else
   asm volatile("li a7, -1; ecall");
-#endif
 }
 
 bool ienabled() { return false; }
-
 void iset(bool enable) {}
+
+Context *kcontext(Area kstack, void (*entry)(void *), void *arg) {
+  Context *ctx = (Context *)(kstack.end - sizeof(Context));
+  ctx->mepc = (uintptr_t)entry;
+  ctx->gpr[10] = (uintptr_t)arg;
+  ctx->mstatus = 0x1800; 
+  return ctx;
+}

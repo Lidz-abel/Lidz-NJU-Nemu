@@ -1,71 +1,103 @@
-#define concat_temp(x, y) x ## y
-#define concat(x, y) concat_temp(x, y)
-#define MAP(c, f) c(f)
+#define CONTEXT_SIZE 152
 
-#if __riscv_xlen == 32
-#define LOAD  lw
-#define STORE sw
-#define XLEN  4
-#else
-#define LOAD  ld
-#define STORE sd
-#define XLEN  8
-#endif
-
-#define REGS_LO16(f) \
-      f( 1)       f( 3) f( 4) f( 5) f( 6) f( 7) f( 8) f( 9) \
-f(10) f(11) f(12) f(13) f(14) f(15)
-#ifndef __riscv_e
-#define REGS_HI16(f) \
-                                    f(16) f(17) f(18) f(19) \
-f(20) f(21) f(22) f(23) f(24) f(25) f(26) f(27) f(28) f(29) \
-f(30) f(31)
-#define NR_REGS 32
-#else
-#define REGS_HI16(f)
-#define NR_REGS 16
-#endif
-
-#define REGS(f) REGS_LO16(f) REGS_HI16(f)
-
-#define PUSH(n) STORE concat(x, n), (n * XLEN)(sp);
-#define POP(n)  LOAD  concat(x, n), (n * XLEN)(sp);
-
-#define CONTEXT_SIZE  ((NR_REGS + 3) * XLEN)
-#define OFFSET_SP     ( 2 * XLEN)
-#define OFFSET_CAUSE  ((NR_REGS + 0) * XLEN)
-#define OFFSET_STATUS ((NR_REGS + 1) * XLEN)
-#define OFFSET_EPC    ((NR_REGS + 2) * XLEN)
-
-.align 3
 .globl __am_asm_trap
 __am_asm_trap:
+  # 1. 在当前栈上分配空间
   addi sp, sp, -CONTEXT_SIZE
 
-  MAP(REGS, PUSH)
+  # 2. 保存通用寄存器 (gpr[1] ~ gpr[31])
+  sw ra, 1*4(sp)
+  sw sp, 2*4(sp)  # 保存栈指针的值
+  sw gp, 3*4(sp)
+  sw tp, 4*4(sp)
+  sw t0, 5*4(sp)
+  sw t1, 6*4(sp)
+  sw t2, 7*4(sp)
+  sw s0, 8*4(sp)
+  sw s1, 9*4(sp)
+  sw a0, 10*4(sp)
+  sw a1, 11*4(sp)
+  sw a2, 12*4(sp)
+  sw a3, 13*4(sp)
+  sw a4, 14*4(sp)
+  sw a5, 15*4(sp)
+  sw a6, 16*4(sp)
+  sw a7, 17*4(sp)
+  sw s2, 18*4(sp)
+  sw s3, 19*4(sp)
+  sw s4, 20*4(sp)
+  sw s5, 21*4(sp)
+  sw s6, 22*4(sp)
+  sw s7, 23*4(sp)
+  sw s8, 24*4(sp)
+  sw s9, 25*4(sp)
+  sw s10, 26*4(sp)
+  sw s11, 27*4(sp)
+  sw t3, 28*4(sp)
+  sw t4, 29*4(sp)
+  sw t5, 30*4(sp)
+  sw t6, 31*4(sp)
 
+  # 3. 保存 CSR
   csrr t0, mcause
   csrr t1, mstatus
   csrr t2, mepc
 
-  STORE t0, OFFSET_CAUSE(sp)
-  STORE t1, OFFSET_STATUS(sp)
-  STORE t2, OFFSET_EPC(sp)
+  sw t0, 32*4(sp) # mcause
+  sw t1, 33*4(sp) # mstatus
+  sw t2, 34*4(sp) # mepc
 
-  # set mstatus.MPRV to pass difftest
-  li a0, (1 << 17)
-  or t1, t1, a0
-  csrw mstatus, t1
+  # 4. 填充占位符 (PA4.1 暂时不用，置0防止野指针)
+  sw x0, 35*4(sp) # mscratch
+  sw x0, 36*4(sp) # np
+  sw x0, 37*4(sp) # pdir
 
-  mv a0, sp
-  call __am_irq_handle
+  # 5. 调用 C 语言处理函数
+  mv a0, sp       # 参数1：当前的 Context 指针
+  jal __am_irq_handle
 
-  LOAD t1, OFFSET_STATUS(sp)
-  LOAD t2, OFFSET_EPC(sp)
+  # 6. 恢复栈指针 (a0 是 handle 返回的新 Context 指针)
+  mv sp, a0
+
+  # 7. 恢复 CSR
+  lw t1, 33*4(sp) # mstatus
+  lw t2, 34*4(sp) # mepc
   csrw mstatus, t1
   csrw mepc, t2
 
-  MAP(REGS, POP)
+  # 8. 恢复通用寄存器
+  lw ra, 1*4(sp)
+  # lw sp, 2*4(sp) # 注意：千万不要在这里恢复 sp
+  lw gp, 3*4(sp)
+  lw tp, 4*4(sp)
+  lw t0, 5*4(sp)
+  lw t1, 6*4(sp)
+  lw t2, 7*4(sp)
+  lw s0, 8*4(sp)
+  lw s1, 9*4(sp)
+  lw a0, 10*4(sp)
+  lw a1, 11*4(sp)
+  lw a2, 12*4(sp)
+  lw a3, 13*4(sp)
+  lw a4, 14*4(sp)
+  lw a5, 15*4(sp)
+  lw a6, 16*4(sp)
+  lw a7, 17*4(sp)
+  lw s2, 18*4(sp)
+  lw s3, 19*4(sp)
+  lw s4, 20*4(sp)
+  lw s5, 21*4(sp)
+  lw s6, 22*4(sp)
+  lw s7, 23*4(sp)
+  lw s8, 24*4(sp)
+  lw s9, 25*4(sp)
+  lw s10, 26*4(sp)
+  lw s11, 27*4(sp)
+  lw t3, 28*4(sp)
+  lw t4, 29*4(sp)
+  lw t5, 30*4(sp)
+  lw t6, 31*4(sp)
 
+  # 9. 释放栈空间并返回
   addi sp, sp, CONTEXT_SIZE
   mret
