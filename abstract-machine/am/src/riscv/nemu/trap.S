@@ -99,14 +99,16 @@ call_handler:
 
 restore_to_user:
   # Returning to user mode
-  # Save current kernel sp to mscratch
-  addi t1, sp, CONTEXT_SIZE  # Calculate kernel sp after context restore
+  # Save current kernel sp to mscratch (before we restore user sp)
+  # The kernel sp should be the current sp + CONTEXT_SIZE
+  addi t1, sp, CONTEXT_SIZE
   csrw mscratch, t1
   j restore_context
 
 restore_to_kernel:
   # Returning to kernel mode
-  # Keep mscratch as 0
+  # Set mscratch to 0
+  csrw mscratch, zero
 
 restore_context:
   # ========== Restore CSR registers ==========
