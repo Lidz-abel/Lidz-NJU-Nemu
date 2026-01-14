@@ -4,6 +4,11 @@
 
 static Context* (*user_handler)(Event, Context*) = NULL;
 
+// Global kernel stack pointer
+// ksp == 0 means we are in kernel mode
+// ksp != 0 means we are in user mode, and ksp points to kernel stack
+static uintptr_t ksp = 0;
+
 extern void __am_asm_trap(void);
 extern void __am_switch(Context *c);
 
@@ -27,6 +32,10 @@ Context* __am_irq_handle(Context *c) {
         // 否则会跳过 user 程序中的一条指令
         break;
 
+      case 0x80000007: // Timer interrupt (RISC-V machine timer interrupt)
+        ev.event = EVENT_IRQ_TIMER;
+        break;
+
       default: 
         ev.event = EVENT_ERROR; 
         break;
@@ -46,6 +55,10 @@ Context* __am_irq_handle(Context *c) {
 bool cte_init(Context*(*handler)(Event, Context*)) {
   asm volatile("csrw mtvec, %0" : : "r"(__am_asm_trap));
   user_handler = handler;
+  // Initialize ksp to 0 (we start in kernel mode)
+  ksp = 0;
+  // Initialize mscratch to 0 (kernel mode)
+  asm volatile("csrw mscratch, zero");
   return true;
 }
 
@@ -53,8 +66,23 @@ void yield() {
   asm volatile("li a7, -1; ecall");
 }
 
-bool ienabled() { return false; }
-void iset(bool enable) {}
+bool ienabled() {
+  // Read mstatus register and check MIE bit (bit 3)
+  uint32_t mstatus;
+  asm volatile("csrr %0, mstatus" : "=r"(mstatus));
+  return (mstatus & 0x8) != 0;  // Check bit 3 (MIE)
+}
+
+void iset(bool enable) {
+  // Set or clear MIE bit in mstatus
+  if (enable) {
+    // Set MIE bit (bit 3)
+    asm volatile("csrsi mstatus, 0x8");
+  } else {
+    // Clear MIE bit (bit 3)
+    asm volatile("csrci mstatus, 0x8");
+  }
+}
 
 Context *kcontext(Area kstack, void (*entry)(void *), void *arg) {
   Context *ctx = (Context *)(kstack.end - sizeof(Context));
@@ -62,10 +90,12 @@ Context *kcontext(Area kstack, void (*entry)(void *), void *arg) {
   memset(ctx, 0, sizeof(Context));
   ctx->mepc = (uintptr_t)entry;
   ctx->gpr[10] = (uintptr_t)arg;
-  ctx->mstatus = 0x1800;
+  ctx->mstatus = 0x1800;  // MPP=M-mode, MIE=0
   // 设置 mcause 为 ecall (11)，这样第一次调度时不会触发 EVENT_ERROR
   ctx->mcause = 11;
   // 内核线程不需要地址空间切换
   ctx->pdir = NULL;
+  // 内核线程的 np 为 0 (KERNEL)
+  ctx->np = 0;
   return ctx;
 }

@@ -98,16 +98,22 @@ Context *ucontext(AddrSpace *as, Area kstack, void *entry) {
   // 在内核栈顶部创建 Context 结构
   Context *ctx = (Context *)(kstack.end - sizeof(Context));
   
+  // 清零整个上下文结构
+  memset(ctx, 0, sizeof(Context));
+  
   // 设置程序入口点
   ctx->mepc = (uintptr_t)entry;
   
-  // 设置 mstatus，MPP=M-mode (0x1800)
-  ctx->mstatus = 0x1800;
+  // 设置 mstatus，MPP=M-mode (0x1800), MIE=1 (enable interrupts for user process)
+  ctx->mstatus = 0x1808;  // MPP=M-mode, MIE=1
   
   // 如果有地址空间，设置页目录
   if (as != NULL) {
     ctx->pdir = as->ptr;
   }
+  
+  // 用户进程的 np 为 1 (USER)
+  ctx->np = 1;
   
   return ctx;
 }
