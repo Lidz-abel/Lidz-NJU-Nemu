@@ -5,6 +5,7 @@
 static Context* (*user_handler)(Event, Context*) = NULL;
 
 extern void __am_asm_trap(void);
+extern void __am_switch(Context *c);
 
 Context* __am_irq_handle(Context *c) {
   if (user_handler) {
