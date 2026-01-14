@@ -161,7 +161,21 @@ static int decode_exec(Decode *s) {
   INSTPAT("??????? ????? ????? 110 ????? 11100 11", csrrsi , CSRI, R(dest) = CS_R(src2); CS_R(src2) = src1 | CS_R(src2));
   INSTPAT("??????? ????? ????? 111 ????? 11100 11", csrrci , CSRI, R(dest) = CS_R(src2); CS_R(src2) = (~ src1) & CS_R(src2));
   //System-Instruction
-  INSTPAT("0011000 00010 00000 000 00000 11100 11", mret,   I, s->dnpc=cpu.mepc;cpu.mstatus.sig.MIE=cpu.mstatus.sig.MPIE;cpu.mstatus.sig.MPIE = 1);
+  INSTPAT("0011000 00010 00000 000 00000 11100 11", mret,   I, 
+    // 调试：打印mret执行前后的mstatus
+    static int mret_count = 0;
+    if (mret_count < 5) {
+      printf("mret #%d: before: MIE=%d, MPIE=%d, mstatus=0x%x\n", 
+             ++mret_count, cpu.mstatus.sig.MIE, cpu.mstatus.sig.MPIE, cpu.mstatus.val);
+    }
+    s->dnpc=cpu.mepc;
+    cpu.mstatus.sig.MIE=cpu.mstatus.sig.MPIE;
+    cpu.mstatus.sig.MPIE = 1;
+    if (mret_count <= 5) {
+      printf("mret #%d: after: MIE=%d, MPIE=%d, mstatus=0x%x\n", 
+             mret_count, cpu.mstatus.sig.MIE, cpu.mstatus.sig.MPIE, cpu.mstatus.val);
+    }
+  );
   INSTPAT("0000000 00000 00000 000 00000 11100 11", ecall,  I, s->dnpc=isa_raise_intr(11,cpu.pc+4));
   INSTPAT("0000000 00001 00000 000 00000 11100 11", ebreak , N, NEMUTRAP(s->pc, R(10))); // R(10) is $a0
   INSTPAT("??????? ????? ????? ??? ????? ????? ??", inv    , N, INV(s->pc));
