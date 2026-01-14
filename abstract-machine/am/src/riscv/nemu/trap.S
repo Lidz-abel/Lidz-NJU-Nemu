@@ -3,30 +3,38 @@
 .globl __am_asm_trap
 __am_asm_trap:
   # ========== Stack Switching using mscratch ==========
-  # mscratch stores ksp when in user mode, 0 when in kernel mode
+  # Before: mscratch = ksp (if user mode) or 0 (if kernel mode)
+  #         sp = user sp (if user mode) or kernel sp (if kernel mode)
+  
   # (1) Atomically exchange sp and mscratch
   csrrw sp, mscratch, sp
+  # After:  sp = old mscratch (ksp or 0)
+  #         mscratch = old sp (user sp or kernel sp)
   
   # (2) Check if we came from user mode or kernel mode
-  bnez sp, save_context_user
+  bnez sp, from_user_mode
   
-  # (3) If sp == 0, we came from kernel mode, restore original sp
+from_kernel_mode:
+  # sp == 0, so we came from kernel mode
+  # mscratch now contains the kernel sp
+  # Restore sp from mscratch
   csrr sp, mscratch
-  j save_context_kernel
+  # Now sp = kernel sp, mscratch = kernel sp
+  j allocate_context
 
-save_context_user:
-  # We came from user mode
-  # sp now points to kernel stack
-  # mscratch now contains user sp
-  # Save user sp to context later
+from_user_mode:
+  # sp != 0, so we came from user mode
+  # sp now = ksp (kernel stack pointer)
+  # mscratch now = user sp
+  # We're good to go, sp already points to kernel stack
 
-save_context_kernel:
+allocate_context:
   # ========== Allocate space for Context on stack ==========
   addi sp, sp, -CONTEXT_SIZE
 
   # ========== Save general purpose registers ==========
   sw x1, 1*4(sp)   # ra
-  # We'll save the correct sp value later (either user or kernel)
+  # x2 (sp) will be saved later from mscratch
   sw x3, 3*4(sp)   # gp
   sw x4, 4*4(sp)   # tp
   sw x5, 5*4(sp)   # t0
@@ -57,7 +65,7 @@ save_context_kernel:
   sw x30, 30*4(sp) # t5
   sw x31, 31*4(sp) # t6
 
-  # ========== Save CSR registers ==========
+  # ========== Save CSR registers and original sp ==========
   csrr t0, mcause
   csrr t1, mstatus
   csrr t2, mepc
@@ -66,13 +74,21 @@ save_context_kernel:
   sw t0, 32*4(sp)  # mcause
   sw t1, 33*4(sp)  # mstatus
   sw t2, 34*4(sp)  # mepc
-  sw t3, 2*4(sp)   # Save original sp to gpr[2] (sp position in Context)
+  sw t3, 2*4(sp)   # Save original sp to gpr[2]
 
   # ========== Determine privilege level and set np ==========
-  # Check if mscratch was 0 (kernel mode) or non-zero (user mode)
-  beqz t3, from_kernel
+  # We need to check if we came from user or kernel mode
+  # We can check if the original mscratch (before csrrw) was 0 or not
+  # But we've already lost that information...
+  # Let's use a different approach: check if t3 (original sp) is in user range
   
-from_user:
+  # For now, let's use a simpler approach:
+  # If original sp (t3) >= 0x80000000, it's kernel sp
+  # If original sp (t3) < 0x80000000, it's user sp
+  li t4, 0x80000000
+  bgeu t3, t4, set_np_kernel
+  
+set_np_user:
   # We came from user mode, set np = 1
   li t0, 1
   sw t0, 36*4(sp)  # np = 1 (USER)
@@ -80,10 +96,11 @@ from_user:
   csrw mscratch, zero
   j call_handler
 
-from_kernel:
+set_np_kernel:
   # We came from kernel mode, set np = 0
   sw zero, 36*4(sp)  # np = 0 (KERNEL)
-  # mscratch is already 0
+  # Set mscratch to 0
+  csrw mscratch, zero
 
 call_handler:
   # ========== Call C handler ==========
@@ -99,8 +116,7 @@ call_handler:
 
 restore_to_user:
   # Returning to user mode
-  # Save current kernel sp to mscratch (before we restore user sp)
-  # The kernel sp should be the current sp + CONTEXT_SIZE
+  # Save kernel sp to mscratch (sp + CONTEXT_SIZE)
   addi t1, sp, CONTEXT_SIZE
   csrw mscratch, t1
   j restore_context
@@ -119,6 +135,7 @@ restore_context:
 
   # ========== Restore general purpose registers ==========
   lw x1, 1*4(sp)   # ra
+  # x2 (sp) will be restored last
   lw x3, 3*4(sp)   # gp
   lw x4, 4*4(sp)   # tp
   lw x5, 5*4(sp)   # t0
@@ -150,5 +167,5 @@ restore_context:
   lw x31, 31*4(sp) # t6
 
   # ========== Restore sp and return ==========
-  lw x2, 2*4(sp)   # Restore sp from context (user or kernel sp)
+  lw x2, 2*4(sp)   # Restore sp from context
   mret
