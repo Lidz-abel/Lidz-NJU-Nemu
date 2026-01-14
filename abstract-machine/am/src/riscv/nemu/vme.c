@@ -110,15 +110,15 @@ Context *ucontext(AddrSpace *as, Area kstack, void *entry) {
   // 设置程序入口点
   ctx->mepc = (uintptr_t)entry;
   
-  // 设置 mstatus，MPP=M-mode (0x1800), MIE=1 (enable interrupts for user process)
-  ctx->mstatus = 0x1808;  // MPP=M-mode, MIE=1
+  // 设置 mstatus，MPP=M-mode (0x1800)
+  ctx->mstatus = 0x1800;
   
   // 如果有地址空间，设置页目录
   if (as != NULL) {
     ctx->pdir = as->ptr;
   }
   
-  // 用户进程的 np 为 1 (USER)
+  // 用户进程的 np 为 1 (USER) - 为PA4.4预留
   ctx->np = 1;
   
   return ctx;
