@@ -34,19 +34,17 @@ void init_proc() {
 
   Log("Initializing processes...");
 
-  // 测试内核线程上下文切换
-  context_kload(&pcb[0], hello_fun, "A");
-  
-  // 测试用户进程加载
+  // PA4.4 测试：单个用户进程 + 定时器中断
   char *argv[] = {NULL};
   char *envp[] = {NULL};
-  context_uload(&pcb[1], "/bin/hello", argv, envp);
+  context_uload(&pcb[0], "/bin/hello", argv, envp);
 }
 
 // 调度函数
 Context *schedule(Context *prev) {
   current->cp = prev;
-  current = (current == &pcb[0] ? &pcb[1] : &pcb[0]);
+  // PA4.4 测试：只运行单个进程
+  current = &pcb[0];
   return current->cp;
 }
 
