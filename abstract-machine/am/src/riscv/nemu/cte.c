@@ -27,7 +27,6 @@ Context* __am_irq_handle(Context *c) {
         break;
 
       default: 
-        printf("mcause = %d (0x%x), mepc = 0x%x, a7 = %d\n", c->mcause, c->mcause, c->mepc, c->gpr[17]);
         ev.event = EVENT_ERROR; 
         break;
     }
