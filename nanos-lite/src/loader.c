@@ -148,6 +148,8 @@ void context_uload(PCB *pcb, const char *filename, char *const argv[], char *con
     fs_read(fd, &pro_hdr, sizeof(Elf_Phdr));
 
     if (pro_hdr.p_type == PT_LOAD) {
+      Log("Loading segment %d: vaddr=0x%08x, filesz=0x%x, memsz=0x%x", 
+          i, pro_hdr.p_vaddr, pro_hdr.p_filesz, pro_hdr.p_memsz);
       // 页式加载段
       fs_lseek(fd, pro_hdr.p_offset, SEEK_SET);
       
@@ -167,6 +169,7 @@ void context_uload(PCB *pcb, const char *filename, char *const argv[], char *con
         void *pa = new_page(1);
         // 建立映射
         map(&pcb->as, page_va, pa, 0);
+        Log("  Mapped page: va=0x%08x -> pa=0x%08x", (uintptr_t)page_va, (uintptr_t)pa);
         
         // 读取数据到物理页
         fs_read(fd, pa + offset, to_read);
