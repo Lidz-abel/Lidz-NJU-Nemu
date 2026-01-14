@@ -42,10 +42,9 @@ void init_proc() {
   // 配置1: 两个内核线程
   // context_kload(&pcb[1], hello_fun, "B");
   
-  // 测试 4: dummy 退出后加载 nterm
-  char *dummy_argv[] = {"/bin/dummy", NULL};
-  char *dummy_envp[] = {NULL};
-  context_uload(&pcb[0], "/bin/dummy", dummy_argv, dummy_envp);
+  // 测试 1: 两个内核线程（PA 4.1）
+  context_kload(&pcb[0], hello_fun, "A");
+  context_kload(&pcb[1], hello_fun, "B");
   
   // 配置3: 一个内核线程 + 一个用户进程 (取消注释以测试)
   // context_kload(&pcb[0], hello_fun, "A");
@@ -72,20 +71,13 @@ void init_proc() {
 // 调度函数
 Context *schedule(Context *prev) {
   current->cp = prev;
-  // 简化调度：只运行 pcb[0]，不切换
-  // 这样可以测试单个用户进程
-  current = &pcb[0];
+  // 多进程调度：在 pcb[0] 和 pcb[1] 之间交替
+  if (current == &pcb_boot || current == &pcb[1]) {
+    current = &pcb[0];
+  } else {
+    current = &pcb[1];
+  }
   return current->cp;
-  
-  // 原来的调度逻辑（多进程时使用）：
-  // 第一次调度时，current 是 pcb_boot，需要切换到 pcb[0]
-  // 之后在 pcb[0] 和 pcb[1] 之间交替
-  // if (current == &pcb_boot || current == &pcb[1]) {
-  //   current = &pcb[0];
-  // } else {
-  //   current = &pcb[1];
-  // }
-  // return current->cp;
 }
 
 // 函数的具体实现（放在文件末尾是可以的，只要前面有声明）
