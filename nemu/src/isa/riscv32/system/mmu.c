@@ -42,8 +42,9 @@ paddr_t isa_mmu_translate(vaddr_t vaddr, int len, int type) {
   
   // Check valid bit (bit 0)
   if ((pde & 1) == 0) {
-    Log("PDE not valid: vaddr=0x%x, vpn1=%d, pde_addr=0x%x, pde=0x%x, pgdir_base=0x%x", 
+    printf("PDE not valid: vaddr=0x%08x, vpn1=%d, pde_addr=0x%08x, pde=0x%08x, pgdir_base=0x%08x\n", 
         vaddr, vpn1, pde_addr, pde, pgdir_base);
+    fflush(stdout);
     assert(0);
   }
   
@@ -56,8 +57,9 @@ paddr_t isa_mmu_translate(vaddr_t vaddr, int len, int type) {
   
   // Check valid bit (bit 0)
   if ((pte & 1) == 0) {
-    Log("PTE not valid: vaddr=0x%x, vpn0=%d, pte_addr=0x%x, pte=0x%x", 
+    printf("PTE not valid: vaddr=0x%08x, vpn0=%d, pte_addr=0x%08x, pte=0x%08x\n", 
         vaddr, vpn0, pte_addr, pte);
+    fflush(stdout);
     assert(0);
   }
   
@@ -70,7 +72,8 @@ paddr_t isa_mmu_translate(vaddr_t vaddr, int len, int type) {
   // For kernel addresses, verify identical mapping
   if (vaddr < 0x80000000) {
     if (paddr != vaddr) {
-      Log("Kernel mapping error: vaddr=0x%x, paddr=0x%x", vaddr, paddr);
+      printf("Kernel mapping error: vaddr=0x%08x, paddr=0x%08x\n", vaddr, paddr);
+      fflush(stdout);
       assert(0);
     }
   }
