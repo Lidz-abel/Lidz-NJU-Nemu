@@ -61,7 +61,8 @@ int fs_open(const char *pathname, int flag, int modes) {
       return i;
     }
 
-  panic("File %s does not exist.", pathname);
+  // 文件不存在，返回 -1 而不是 panic
+  Log("File %s does not exist.", pathname);
   return -1;
 }
 

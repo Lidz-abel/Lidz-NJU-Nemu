@@ -30,6 +30,7 @@ _start:
 
 #elif defined(__riscv)
   mv s0, zero
+  mv a0, a0    # GPRx (a0) 已经包含 argc 的地址，直接传给 call_main
   jal call_main
 
 #elif defined(__ISA_LOONGARCH32R__)

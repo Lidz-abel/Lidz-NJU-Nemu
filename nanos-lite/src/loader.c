@@ -126,3 +126,93 @@ void naive_uload(PCB *pcb, const char *filename) {
   Log("Jump to entry = %p", entry);
   ((void (*)())entry)();
 }
+
+// 用户进程上下文加载
+void context_uload(PCB *pcb, const char *filename, char *const argv[], char *const envp[]) {
+  // 1. 加载 ELF 文件，获取入口地址
+  uintptr_t entry = loader(pcb, filename);
+  
+  // 2. 分配用户栈 (32KB = 8 pages)
+  void *ustack = new_page(8);
+  void *ustack_end = ustack + 8 * PGSIZE;
+  
+  // 3. 在用户栈上设置 argc/argv/envp
+  // 计算 argc
+  int argc = 0;
+  if (argv != NULL) {
+    while (argv[argc] != NULL) argc++;
+  }
+  
+  // 计算 envc
+  int envc = 0;
+  if (envp != NULL) {
+    while (envp[envc] != NULL) envc++;
+  }
+  
+  // 从栈顶开始放置字符串
+  char *str_ptr = (char *)ustack_end;
+  
+  // 先计算所有字符串需要的空间并复制
+  // 复制 envp 字符串
+  char *envp_strs[envc + 1];
+  for (int i = envc - 1; i >= 0; i--) {
+    size_t len = strlen(envp[i]) + 1;
+    str_ptr -= len;
+    strcpy(str_ptr, envp[i]);
+    envp_strs[i] = str_ptr;
+  }
+  envp_strs[envc] = NULL;
+  
+  // 复制 argv 字符串
+  char *argv_strs[argc + 1];
+  for (int i = argc - 1; i >= 0; i--) {
+    size_t len = strlen(argv[i]) + 1;
+    str_ptr -= len;
+    strcpy(str_ptr, argv[i]);
+    argv_strs[i] = str_ptr;
+  }
+  argv_strs[argc] = NULL;
+  
+  // 对齐到 sizeof(uintptr_t)
+  str_ptr = (char *)((uintptr_t)str_ptr & ~(sizeof(uintptr_t) - 1));
+  
+  // 设置指针数组
+  uintptr_t *ptr = (uintptr_t *)str_ptr;
+  
+  // envp NULL 终止符
+  ptr--;
+  *ptr = 0;
+  
+  // envp 指针数组
+  for (int i = envc - 1; i >= 0; i--) {
+    ptr--;
+    *ptr = (uintptr_t)envp_strs[i];
+  }
+  
+  // argv NULL 终止符
+  ptr--;
+  *ptr = 0;
+  
+  // argv 指针数组
+  for (int i = argc - 1; i >= 0; i--) {
+    ptr--;
+    *ptr = (uintptr_t)argv_strs[i];
+  }
+  
+  // argc
+  ptr--;
+  *ptr = argc;
+  
+  // 4. 创建内核栈区域
+  Area kstack;
+  kstack.start = (void *)pcb->stack;
+  kstack.end = (void *)pcb->stack + STACK_SIZE;
+  
+  // 5. 创建用户进程上下文
+  pcb->cp = ucontext(NULL, kstack, (void *)entry);
+  
+  // 6. 设置 GPRx 指向 argc 的位置
+  pcb->cp->GPRx = (uintptr_t)ptr;
+  
+  Log("context_uload: entry=%p, argc=%d, GPRx=%p", (void *)entry, argc, (void *)pcb->cp->GPRx);
+}

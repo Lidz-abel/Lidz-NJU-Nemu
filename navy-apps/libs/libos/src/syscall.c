@@ -117,8 +117,16 @@ int _gettimeofday(struct timeval *tv, struct timezone *tz) {
   return 0;
 }
 
+extern int errno;
+
 int _execve(const char *fname, char *const argv[], char *const envp[]) {
-  _syscall_(SYS_execve, fname, argv, envp);
+  intptr_t ret = _syscall_(SYS_execve, fname, argv, envp);
+  if (ret < 0) {
+    // 系统调用失败，设置 errno
+    errno = -ret;
+    return -1;
+  }
+  // 如果成功，不应该返回
   return 0;
 }
 

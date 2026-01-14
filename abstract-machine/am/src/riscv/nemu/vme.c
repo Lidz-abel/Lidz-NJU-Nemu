@@ -70,5 +70,19 @@ void map(AddrSpace *as, void *va, void *pa, int prot) {
 }
 
 Context *ucontext(AddrSpace *as, Area kstack, void *entry) {
-  return NULL;
+  // 在内核栈顶部创建 Context 结构
+  Context *ctx = (Context *)(kstack.end - sizeof(Context));
+  
+  // 设置程序入口点
+  ctx->mepc = (uintptr_t)entry;
+  
+  // 设置 mstatus，MPP=M-mode (0x1800)
+  ctx->mstatus = 0x1800;
+  
+  // 如果有地址空间，设置页目录
+  if (as != NULL) {
+    ctx->pdir = as->ptr;
+  }
+  
+  return ctx;
 }

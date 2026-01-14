@@ -12,6 +12,7 @@ static const char *keyname[256]
     __attribute__((used)) = {[AM_KEY_NONE] = "NONE", AM_KEYS(NAME)};
 
 size_t serial_write(const void *buf, size_t offset, size_t len) {
+  MULTIPROGRAM_YIELD();
   for (size_t i = 0; i < len; i++) {
     putch(((char *)buf)[i]);
   }
@@ -19,6 +20,7 @@ size_t serial_write(const void *buf, size_t offset, size_t len) {
 }
 
 size_t events_read(void *buf, size_t offset, size_t len) {
+  MULTIPROGRAM_YIELD();
   AM_INPUT_KEYBRD_T ev = io_read(AM_INPUT_KEYBRD);
   if (ev.keycode == AM_KEY_NONE) {
     // static int count = 0;
@@ -45,6 +47,7 @@ size_t dispinfo_read(void *buf, size_t offset, size_t len) {
 }
 
 size_t fb_write(const void *buf, size_t offset, size_t len) {
+  MULTIPROGRAM_YIELD();
   AM_GPU_CONFIG_T cfg = io_read(AM_GPU_CONFIG);
   int width = cfg.width;
 

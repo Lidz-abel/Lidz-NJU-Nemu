@@ -6,7 +6,7 @@
 // 关键点：这里必须有函数声明！必须在 init_proc 之前！
 // ============================================================================
 extern void naive_uload(PCB *pcb, const char *filename);
-extern void context_uload(PCB *pcb, char *filename, char *argv[], char *envp[]);
+extern void context_uload(PCB *pcb, const char *filename, char *const argv[], char *const envp[]);
 
 //这就是你缺失的那一行声明：
 void context_kload(PCB *pcb, void (*func)(void *), void *arg); 
@@ -34,10 +34,25 @@ void init_proc() {
 
   Log("Initializing processes...");
 
-  // 因为上面第12行已经声明了 context_kload，这里调用就安全了
+  // 测试内核线程上下文切换
   context_kload(&pcb[0], hello_fun, "A");
+  
+  // 测试用户进程加载 (可以选择以下任一配置进行测试)
+  
+  // 配置1: 两个内核线程
   context_kload(&pcb[1], hello_fun, "B");
-
+  
+  // 配置2: 一个内核线程 + 一个用户进程 (取消注释以测试)
+  // char *argv[] = {NULL};
+  // char *envp[] = {NULL};
+  // context_uload(&pcb[1], "/bin/hello", argv, envp);
+  
+  // 配置3: 测试 PAL 带 --skip 参数 (取消注释以测试)
+  // char *pal_argv[] = {"/bin/pal", "--skip", NULL};
+  // char *pal_envp[] = {NULL};
+  // context_uload(&pcb[1], "/bin/pal", pal_argv, pal_envp);
+  
+  // 配置4: 直接启动 nterm (取消注释以测试)
   // naive_uload(NULL, "/bin/nterm");
 }
 

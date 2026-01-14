@@ -6,6 +6,8 @@
 #include <sys/time.h>
 
 extern void naive_uload(PCB *pcb, const char *filename);
+extern void context_uload(PCB *pcb, const char *filename, char *const argv[], char *const envp[]);
+extern void switch_boot_pcb();
 
 void do_syscall(Context *c) {
   uintptr_t arg[4];
@@ -59,10 +61,32 @@ void do_syscall(Context *c) {
     tv->tv_usec = us % 1000000;
     c->GPRx = 0;
     break;
-  case SYS_execve:
-    Log("SYS_execve(\"%s\")", (const char *)arg[1]);
-    naive_uload(NULL, (const char *)arg[1]);
+  case SYS_execve: {
+    const char *filename = (const char *)arg[1];
+    char *const *argv = (char *const *)arg[2];
+    char *const *envp = (char *const *)arg[3];
+    
+    Log("SYS_execve(\"%s\")", filename);
+    
+    // 检查文件是否存在
+    int fd = fs_open(filename, 0, 0);
+    if (fd < 0) {
+      // 文件不存在，返回 -2
+      c->GPRx = -2;
+      break;
+    }
+    fs_close(fd);
+    
+    // 加载新程序
+    context_uload(current, filename, argv, envp);
+    
+    // 切换到新进程
+    switch_boot_pcb();
+    yield();
+    
+    // 不应该到达这里
     break;
+  }
   default:
     panic("Unhandled syscall ID = %d", arg[0]);
   }
