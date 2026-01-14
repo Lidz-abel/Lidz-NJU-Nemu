@@ -27,6 +27,13 @@ word_t isa_raise_intr(word_t NO, vaddr_t epc) {
 }
 
 word_t isa_query_intr() {
+  // 调试：检查中断状态
+  static int check_count = 0;
+  if (check_count < 20 && cpu.INTR) {
+    printf("isa_query_intr: INTR=%d, MIE=%d, check_count=%d\n", 
+           cpu.INTR, cpu.mstatus.sig.MIE, ++check_count);
+  }
+  
   if(cpu.INTR&&cpu.mstatus.sig.MIE){
     cpu.INTR=0;
     return INTR_TIMER;
