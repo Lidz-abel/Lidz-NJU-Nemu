@@ -79,17 +79,19 @@ void map(AddrSpace *as, void *va, void *pa, int prot) {
   if ((pgdir[vpn1] & 1) == 0) {  // Check valid bit
     // Allocate new page table
     PTE *pgtab = (PTE *)pgalloc_usr(PGSIZE);
-    // Set PDE: PPN | flags (V=1, R=0, W=0, X=0 for page table pointer)
-    pgdir[vpn1] = ((uintptr_t)pgtab >> 2) | 1;
+    // Set PDE: (PPN << 10) | V
+    // PPN = physical_address >> 12, so we shift left by 10 to get bits [31:10]
+    pgdir[vpn1] = (((uintptr_t)pgtab >> 12) << 10) | 1;
   }
   
   // Get page table from PDE
-  PTE *pgtab = (PTE *)((pgdir[vpn1] >> 10) << 12);
+  // Extract PPN from PDE (bits [31:10]), then shift left by 12 to get physical address
+  PTE *pgtab = (PTE *)(((pgdir[vpn1] >> 10) << 12));
   
   // Set page table entry
-  // PTE format: PPN (bits 31-10) | flags (bits 9-0)
-  // Flags: V|R|W|X|U|G|A|D|RSW (we set V|R|W|X = 0xF)
-  pgtab[vpn0] = ((uintptr_t)pa >> 2) | 0xF;  // V=1, R=1, W=1, X=1
+  // PTE format: (PPN << 10) | flags
+  // Flags: V|R|W|X = 0xF (bits 3-0)
+  pgtab[vpn0] = (((uintptr_t)pa >> 12) << 10) | 0xF;  // V=1, R=1, W=1, X=1
 }
 
 Context *ucontext(AddrSpace *as, Area kstack, void *entry) {
