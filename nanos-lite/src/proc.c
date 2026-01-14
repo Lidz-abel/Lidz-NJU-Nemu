@@ -75,8 +75,11 @@ void init_proc() {
 // 调度函数
 Context *schedule(Context *prev) {
   current->cp = prev;
+  Log("schedule: current=%p (pcb[%d]), prev=%p, prev->pdir=%p", 
+      current, (int)(current - pcb), prev, prev ? prev->pdir : NULL);
   // 简单调度：只运行pcb[0]
   current = &pcb[0];
+  Log("schedule: switching to pcb[0], cp=%p, cp->pdir=%p", current->cp, current->cp ? current->cp->pdir : NULL);
   return current->cp;
 }
 
