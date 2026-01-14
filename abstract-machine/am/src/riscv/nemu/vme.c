@@ -29,16 +29,19 @@ bool vme_init(void* (*pgalloc_f)(int), void (*pgfree_f)(void*)) {
   pgfree_usr = pgfree_f;
 
   kas.ptr = pgalloc_f(PGSIZE);
+  printf("vme_init: kas.ptr = %p\n", kas.ptr);
 
   int i;
   for (i = 0; i < LENGTH(segments); i ++) {
     void *va = segments[i].start;
+    printf("vme_init: mapping segment %d from %p to %p\n", i, segments[i].start, segments[i].end);
     for (; va < segments[i].end; va += PGSIZE) {
       map(&kas, va, va, 0);
     }
   }
 
   set_satp(kas.ptr);
+  printf("vme_init: satp set to %p (PPN = 0x%x)\n", kas.ptr, (uintptr_t)kas.ptr >> 12);
   vme_enable = 1;
 
   return true;
