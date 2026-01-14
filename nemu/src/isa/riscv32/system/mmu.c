@@ -31,6 +31,9 @@ paddr_t isa_mmu_translate(vaddr_t vaddr, int len, int type) {
   // Get page directory base address from satp.PPN
   paddr_t pgdir_base = cpu.satp.sig.PPN << 12;
   
+  printf("MMU translate: vaddr=0x%x, pgdir_base=0x%x, satp=0x%x, pc=0x%x\n",
+         vaddr, pgdir_base, cpu.satp.val, cpu.pc);
+  
   // Extract VPN[1] (bits 31-22) and VPN[0] (bits 21-12)
   uint32_t vpn1 = (vaddr >> 22) & 0x3FF;
   uint32_t vpn0 = (vaddr >> 12) & 0x3FF;

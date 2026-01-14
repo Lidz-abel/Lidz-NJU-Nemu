@@ -65,11 +65,23 @@ void __am_switch(Context *c) {
   if (vme_enable) {
     if (c->pdir != NULL) {
       // Switch to user process address space
-      printf("__am_switch: switching to user pdir=0x%08x\n", (unsigned int)(uintptr_t)c->pdir);
+      putstr("__am_switch: user pdir=");
+      putch('0'); putch('x');
+      for (int i = 28; i >= 0; i -= 4) {
+        int digit = ((uintptr_t)c->pdir >> i) & 0xF;
+        putch(digit < 10 ? '0' + digit : 'a' + digit - 10);
+      }
+      putch('\n');
       set_satp(c->pdir);
     } else {
       // Switch to kernel address space (for kernel threads)
-      printf("__am_switch: switching to kernel pdir=0x%08x\n", (unsigned int)(uintptr_t)kas.ptr);
+      putstr("__am_switch: kernel pdir=");
+      putch('0'); putch('x');
+      for (int i = 28; i >= 0; i -= 4) {
+        int digit = ((uintptr_t)kas.ptr >> i) & 0xF;
+        putch(digit < 10 ? '0' + digit : 'a' + digit - 10);
+      }
+      putch('\n');
       set_satp(kas.ptr);
     }
   }
