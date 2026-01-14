@@ -185,21 +185,24 @@ void context_uload(PCB *pcb, const char *filename, char *const argv[], char *con
           size_t offset = (uintptr_t)va & (PGSIZE - 1);
           size_t to_zero = (PGSIZE - offset < remaining) ? (PGSIZE - offset) : remaining;
           
-          // 检查这一页是否已经映射（可能在加载 filesz 时已经分配）
-          // 简化处理：如果 offset == 0，说明是新页
           void *pa;
           if (offset == 0) {
+            // 新页，需要分配
             pa = new_page(1);
             map(&pcb->as, page_va, pa, 0);
           } else {
-            // 页已经存在，需要找到对应的物理地址
-            // 简化：重新分配（实际应该查页表）
-            pa = new_page(1);
-            map(&pcb->as, page_va, pa, 0);
+            // 页已经存在（在加载 filesz 时分配），需要找到物理地址
+            // 简化：通过页表查找（这里我们直接重新映射，因为 map 会覆盖）
+            // 实际上这个页已经映射了，我们只需要找到物理地址
+            // 为了简化，我们假设这种情况下页已经被正确映射和清零
+            // 跳过这部分，因为 new_page(1) 已经清零了整个页
+            va += to_zero;
+            remaining -= to_zero;
+            continue;
           }
           
-          // 清零
-          memset(pa + offset, 0, to_zero);
+          // 清零（new_page 已经清零，但为了明确性还是写出来）
+          // memset(pa + offset, 0, to_zero);
           
           va += to_zero;
           remaining -= to_zero;
