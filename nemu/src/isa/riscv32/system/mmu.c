@@ -42,8 +42,9 @@ paddr_t isa_mmu_translate(vaddr_t vaddr, int len, int type) {
   
   // Check valid bit (bit 0)
   if ((pde & 1) == 0) {
-    Log("MMU: Invalid PDE for vaddr=0x%08x, vpn1=%d, pde_addr=0x%08x, pde=0x%08x, pc=0x%08x",
+    printf("MMU: Invalid PDE for vaddr=0x%08x, vpn1=%d, pde_addr=0x%08x, pde=0x%08x, pc=0x%08x\n",
            vaddr, vpn1, pde_addr, pde, cpu.pc);
+    fflush(stdout);
     assert(0);
   }
   
@@ -56,8 +57,9 @@ paddr_t isa_mmu_translate(vaddr_t vaddr, int len, int type) {
   
   // Check valid bit (bit 0)
   if ((pte & 1) == 0) {
-    Log("MMU: Invalid PTE for vaddr=0x%08x, vpn0=%d, pte_addr=0x%08x, pte=0x%08x, pc=0x%08x",
+    printf("MMU: Invalid PTE for vaddr=0x%08x, vpn0=%d, pte_addr=0x%08x, pte=0x%08x, pc=0x%08x\n",
            vaddr, vpn0, pte_addr, pte, cpu.pc);
+    fflush(stdout);
     assert(0);
   }
   
