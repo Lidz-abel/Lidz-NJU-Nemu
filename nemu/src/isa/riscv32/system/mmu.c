@@ -73,8 +73,8 @@ paddr_t isa_mmu_translate(vaddr_t vaddr, int len, int type) {
   // Construct physical address
   paddr_t paddr = ppn | offset;
   
-  // For kernel addresses, verify identical mapping
-  if (vaddr < 0x80000000) {
+  // For kernel addresses (>= 0x80000000), verify identical mapping
+  if (vaddr >= 0x80000000) {
     if (paddr != vaddr) {
       printf("Kernel mapping error: vaddr=0x%08x, paddr=0x%08x, PC=0x%08x\n", vaddr, paddr, cpu.pc);
       fflush(stdout);
