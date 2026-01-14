@@ -42,14 +42,12 @@ void init_proc() {
   // 配置1: 两个内核线程
   // context_kload(&pcb[1], hello_fun, "B");
   
-  // 测试 4: 两个 dummy 进程
-  char *dummy1_argv[] = {"/bin/dummy", NULL};
-  char *dummy1_envp[] = {NULL};
-  context_uload(&pcb[0], "/bin/dummy", dummy1_argv, dummy1_envp);
+  // 测试 5: PAL 游戏（PA 4.2 + 4.3）
+  char *pal_argv[] = {"/bin/pal", "--skip", NULL};
+  char *pal_envp[] = {NULL};
+  context_uload(&pcb[0], "/bin/pal", pal_argv, pal_envp);
   
-  char *dummy2_argv[] = {"/bin/dummy", NULL};
-  char *dummy2_envp[] = {NULL};
-  context_uload(&pcb[1], "/bin/dummy", dummy2_argv, dummy2_envp);
+  context_kload(&pcb[1], hello_fun, "B");
   
   // 配置3: 一个内核线程 + 一个用户进程 (取消注释以测试)
   // context_kload(&pcb[0], hello_fun, "A");
