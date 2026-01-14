@@ -75,21 +75,8 @@ void init_proc() {
 // 调度函数
 Context *schedule(Context *prev) {
   current->cp = prev;
-  Log("schedule: saving prev context to current PCB");
-  Log("  current=%p, current->cp=%p", current, current->cp);
-  if (prev) {
-    Log("  prev->pdir=%p, prev->mepc=0x%x", prev->pdir, (unsigned int)prev->mepc);
-  }
-  
   // 简单调度：只运行pcb[0]
   current = &pcb[0];
-  Log("schedule: switching to pcb[0]");
-  Log("  pcb[0].cp=%p", pcb[0].cp);
-  if (pcb[0].cp) {
-    Log("  pcb[0].cp->pdir=%p, pcb[0].cp->mepc=0x%x", 
-        pcb[0].cp->pdir, (unsigned int)pcb[0].cp->mepc);
-  }
-  
   return current->cp;
 }
 

@@ -51,7 +51,6 @@ void protect(AddrSpace *as) {
   as->pgsize = PGSIZE;
   // map kernel space
   memcpy(updir, kas.ptr, PGSIZE);
-  printf("protect: allocated page directory at 0x%08x\n", (unsigned int)(uintptr_t)updir);
 }
 
 void unprotect(AddrSpace *as) {
@@ -65,23 +64,9 @@ void __am_switch(Context *c) {
   if (vme_enable) {
     if (c->pdir != NULL) {
       // Switch to user process address space
-      putstr("__am_switch: user pdir=");
-      putch('0'); putch('x');
-      for (int i = 28; i >= 0; i -= 4) {
-        int digit = ((uintptr_t)c->pdir >> i) & 0xF;
-        putch(digit < 10 ? '0' + digit : 'a' + digit - 10);
-      }
-      putch('\n');
       set_satp(c->pdir);
     } else {
       // Switch to kernel address space (for kernel threads)
-      putstr("__am_switch: kernel pdir=");
-      putch('0'); putch('x');
-      for (int i = 28; i >= 0; i -= 4) {
-        int digit = ((uintptr_t)kas.ptr >> i) & 0xF;
-        putch(digit < 10 ? '0' + digit : 'a' + digit - 10);
-      }
-      putch('\n');
       set_satp(kas.ptr);
     }
   }
@@ -137,7 +122,6 @@ Context *ucontext(AddrSpace *as, Area kstack, void *entry) {
   // 如果有地址空间，设置页目录
   if (as != NULL) {
     ctx->pdir = as->ptr;
-    printf("ucontext: set ctx->pdir = as->ptr = %p\n", as->ptr);
   }
   
   // 用户进程的 np 为 1 (USER) - 为PA4.4预留

@@ -4,9 +4,6 @@ extern Context *schedule(Context *prev);
 extern void do_syscall(Context *c);
 
 static Context *do_event(Event e, Context *c) {
-  Log("do_event: event=%d, c=%p, c->pdir=%p, c->mepc=0x%x", 
-      e.event, c, c ? c->pdir : NULL, c ? (unsigned int)c->mepc : 0);
-  
   switch (e.event) {
   case EVENT_YIELD:
     printf("yield occures\n");
@@ -24,8 +21,6 @@ static Context *do_event(Event e, Context *c) {
     panic("Unhandled event ID = %d", e.event);
   }
 
-  Log("do_event: returning c=%p, c->pdir=%p, c->mepc=0x%x", 
-      c, c ? c->pdir : NULL, c ? (unsigned int)c->mepc : 0);
   return c;
 }
 
