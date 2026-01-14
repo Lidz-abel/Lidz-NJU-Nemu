@@ -45,20 +45,22 @@ Context *schedule(Context *prev) {
   // 调试：打印调度信息
   static int sched_count = 0;
   if (sched_count < 5) {
-    printf("schedule #%d: prev=%p, prev->mstatus=0x%x, MIE=%d\n", 
-           ++sched_count, prev, prev ? prev->mstatus : 0, prev ? ((prev->mstatus >> 3) & 1) : 0);
+    printf("schedule #%d: current=%p, prev=%p, prev->mstatus=0x%x, MIE=%d\n", 
+           ++sched_count, current, prev, prev ? prev->mstatus : 0, prev ? ((prev->mstatus >> 3) & 1) : 0);
   }
   
   // 保存当前进程的上下文
   current->cp = prev;
   
-  // PA4.4 测试：只运行单个进程，所以不切换
-  // current = &pcb[0];  // 不要切换current
+  // PA4.4 测试：如果当前是pcb_boot，切换到pcb[0]；否则保持不变
+  if (current == &pcb_boot) {
+    current = &pcb[0];
+  }
   
-  // 返回当前进程的上下文（即刚才保存的prev）
+  // 返回当前进程的上下文
   if (sched_count <= 5) {
-    printf("schedule #%d: returning cp=%p, cp->mstatus=0x%x, MIE=%d\n", 
-           sched_count, current->cp, current->cp ? current->cp->mstatus : 0, 
+    printf("schedule #%d: returning current=%p, cp=%p, cp->mstatus=0x%x, MIE=%d\n", 
+           sched_count, current, current->cp, current->cp ? current->cp->mstatus : 0, 
            current->cp ? ((current->cp->mstatus >> 3) & 1) : 0);
   }
   
