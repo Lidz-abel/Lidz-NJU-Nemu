@@ -35,48 +35,18 @@ void init_proc() {
   Log("Initializing processes...");
 
   // 测试内核线程上下文切换
-  // context_kload(&pcb[0], hello_fun, "A");
+  context_kload(&pcb[0], hello_fun, "A");
   
-  // 测试用户进程加载 (可以选择以下任一配置进行测试)
-  
-  // 配置1: 两个内核线程
-  // context_kload(&pcb[1], hello_fun, "B");
-  
-  // 测试 6: 单个用户进程完整测试
-  char *hello_argv[] = {"/bin/hello", NULL};
-  char *hello_envp[] = {NULL};
-  context_uload(&pcb[0], "/bin/hello", hello_argv, hello_envp);
-  
-  // 暂时不运行内核线程，只运行用户进程
-  // context_kload(&pcb[1], hello_fun, "B");
-  
-  // 配置3: 一个内核线程 + 一个用户进程 (取消注释以测试)
-  // context_kload(&pcb[0], hello_fun, "A");
-  // char *argv[] = {NULL};
-  // char *envp[] = {NULL};
-  // context_uload(&pcb[1], "/bin/hello", argv, envp);
-  
-  // 配置4: 测试 PAL 带 --skip 参数 (取消注释以测试)
-  // char *pal_argv[] = {"/bin/pal", "--skip", NULL};
-  // char *pal_envp[] = {NULL};
-  // context_uload(&pcb[0], "/bin/pal", pal_argv, pal_envp);
-  // context_kload(&pcb[1], hello_fun, "B");
-  
-  // 配置5: 测试 SYS_execve (exec-test)
-  // char *exec_argv[] = {"/bin/exec-test", NULL};
-  // char *exec_envp[] = {NULL};
-  // context_uload(&pcb[0], "/bin/exec-test", exec_argv, exec_envp);
-  // context_kload(&pcb[1], hello_fun, "B");
-  
-  // 配置6: 直接启动 nterm (取消注释以测试)
-  // naive_uload(NULL, "/bin/nterm");
+  // 测试用户进程加载
+  char *argv[] = {NULL};
+  char *envp[] = {NULL};
+  context_uload(&pcb[1], "/bin/hello", argv, envp);
 }
 
 // 调度函数
 Context *schedule(Context *prev) {
   current->cp = prev;
-  // 简单调度：只运行pcb[0]
-  current = &pcb[0];
+  current = (current == &pcb[0] ? &pcb[1] : &pcb[0]);
   return current->cp;
 }
 
