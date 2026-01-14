@@ -47,7 +47,8 @@ void init_proc() {
   char *hello_envp[] = {NULL};
   context_uload(&pcb[0], "/bin/hello", hello_argv, hello_envp);
   
-  context_kload(&pcb[1], hello_fun, "B");
+  // 暂时不运行内核线程，只运行用户进程
+  // context_kload(&pcb[1], hello_fun, "B");
   
   // 配置3: 一个内核线程 + 一个用户进程 (取消注释以测试)
   // context_kload(&pcb[0], hello_fun, "A");
