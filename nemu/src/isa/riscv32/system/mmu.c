@@ -41,6 +41,10 @@ paddr_t isa_mmu_translate(vaddr_t vaddr, int len, int type) {
   uint32_t pde = paddr_read(pde_addr, 4);
   
   // Check valid bit (bit 0)
+  if ((pde & 1) == 0) {
+    printf("PDE not valid: vaddr=0x%x, vpn1=%d, pde_addr=0x%x, pde=0x%x\n", 
+           vaddr, vpn1, pde_addr, pde);
+  }
   assert((pde & 1) != 0 && "Page directory entry not valid");
   
   // Get page table base address from PDE.PPN (bits 31-10)
@@ -58,6 +62,11 @@ paddr_t isa_mmu_translate(vaddr_t vaddr, int len, int type) {
   
   // Construct physical address
   paddr_t paddr = ppn | offset;
+  
+  // For kernel addresses, verify identical mapping
+  if (vaddr < 0x80000000) {
+    assert(paddr == vaddr && "Kernel identical mapping violated");
+  }
   
   return paddr;
 }
