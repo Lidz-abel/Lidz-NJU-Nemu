@@ -59,7 +59,13 @@ void init_proc() {
 // 调度函数
 Context *schedule(Context *prev) {
   current->cp = prev;
-  current = (current == &pcb[0] ? &pcb[1] : &pcb[0]);
+  // 第一次调度时，current 是 pcb_boot，需要切换到 pcb[0]
+  // 之后在 pcb[0] 和 pcb[1] 之间交替
+  if (current == &pcb_boot || current == &pcb[1]) {
+    current = &pcb[0];
+  } else {
+    current = &pcb[1];
+  }
   return current->cp;
 }
 

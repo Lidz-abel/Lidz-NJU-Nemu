@@ -54,8 +54,12 @@ void iset(bool enable) {}
 
 Context *kcontext(Area kstack, void (*entry)(void *), void *arg) {
   Context *ctx = (Context *)(kstack.end - sizeof(Context));
+  // 清零整个上下文结构
+  memset(ctx, 0, sizeof(Context));
   ctx->mepc = (uintptr_t)entry;
   ctx->gpr[10] = (uintptr_t)arg;
-  ctx->mstatus = 0x1800; 
+  ctx->mstatus = 0x1800;
+  // 设置 mcause 为 ecall (11)，这样第一次调度时不会触发 EVENT_ERROR
+  ctx->mcause = 11;
   return ctx;
 }
