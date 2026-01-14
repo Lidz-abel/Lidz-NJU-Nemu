@@ -41,7 +41,11 @@ paddr_t isa_mmu_translate(vaddr_t vaddr, int len, int type) {
   uint32_t pde = paddr_read(pde_addr, 4);
   
   // Check valid bit (bit 0)
-  assert((pde & 1) != 0);
+  if ((pde & 1) == 0) {
+    printf("MMU: Invalid PDE for vaddr=0x%08x, vpn1=%d, pde_addr=0x%08x, pde=0x%08x, pc=0x%08x\n",
+           vaddr, vpn1, pde_addr, pde, cpu.pc);
+    assert(0);
+  }
   
   // Get page table base address from PDE.PPN (bits 31-10)
   paddr_t pgtab_base = (pde >> 10) << 12;
@@ -51,7 +55,11 @@ paddr_t isa_mmu_translate(vaddr_t vaddr, int len, int type) {
   uint32_t pte = paddr_read(pte_addr, 4);
   
   // Check valid bit (bit 0)
-  assert((pte & 1) != 0);
+  if ((pte & 1) == 0) {
+    printf("MMU: Invalid PTE for vaddr=0x%08x, vpn0=%d, pte_addr=0x%08x, pte=0x%08x, pc=0x%08x\n",
+           vaddr, vpn0, pte_addr, pte, cpu.pc);
+    assert(0);
+  }
   
   // Get physical page number from PTE.PPN (bits 31-10)
   paddr_t ppn = (pte >> 10) << 12;
