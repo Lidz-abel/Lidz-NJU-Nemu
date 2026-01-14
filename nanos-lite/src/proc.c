@@ -75,12 +75,8 @@ void init_proc() {
 // 调度函数
 Context *schedule(Context *prev) {
   current->cp = prev;
-  // 多进程调度：在 pcb[0] 和 pcb[1] 之间交替
-  if (current == &pcb_boot || current == &pcb[1]) {
-    current = &pcb[0];
-  } else {
-    current = &pcb[1];
-  }
+  // 简单调度：只运行pcb[0]
+  current = &pcb[0];
   return current->cp;
 }
 
