@@ -42,6 +42,13 @@ void init_proc() {
 
 // 调度函数
 Context *schedule(Context *prev) {
+  // 调试：打印调度信息
+  static int sched_count = 0;
+  if (sched_count < 5) {
+    printf("schedule #%d: prev=%p, prev->mstatus=0x%x, MIE=%d\n", 
+           ++sched_count, prev, prev ? prev->mstatus : 0, prev ? ((prev->mstatus >> 3) & 1) : 0);
+  }
+  
   // 保存当前进程的上下文
   current->cp = prev;
   
@@ -49,6 +56,12 @@ Context *schedule(Context *prev) {
   // current = &pcb[0];  // 不要切换current
   
   // 返回当前进程的上下文（即刚才保存的prev）
+  if (sched_count <= 5) {
+    printf("schedule #%d: returning cp=%p, cp->mstatus=0x%x, MIE=%d\n", 
+           sched_count, current->cp, current->cp ? current->cp->mstatus : 0, 
+           current->cp ? ((current->cp->mstatus >> 3) & 1) : 0);
+  }
+  
   return current->cp;
 }
 
