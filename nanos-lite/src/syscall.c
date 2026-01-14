@@ -21,7 +21,9 @@ void do_syscall(Context *c) {
   switch (arg[0]) {
   case SYS_exit:
     Log("SYS_exit with code %d", arg[1]);
-    naive_uload(NULL, "/bin/nterm");
+    // 临时：测试完成后 halt
+    halt(arg[1]);
+    // naive_uload(NULL, "/bin/nterm");
     break;
   case SYS_yield:
     yield();
