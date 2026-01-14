@@ -116,8 +116,9 @@ Context *ucontext(AddrSpace *as, Area kstack, void *entry) {
   // 设置程序入口点
   ctx->mepc = (uintptr_t)entry;
   
-  // 设置 mstatus：MPP=M-mode, MIE=1 (启用中断)
-  ctx->mstatus = 0x1808;  // 0x1800 | 0x8 (MIE bit)
+  // 设置 mstatus：MPP=M-mode, MIE=1, MPIE=1
+  // 这样第一次mret时会将MPIE恢复到MIE，保持MIE=1
+  ctx->mstatus = 0x1888;  // 0x1800 | 0x80 (MPIE) | 0x8 (MIE)
   
   // 如果有地址空间，设置页目录
   if (as != NULL) {
