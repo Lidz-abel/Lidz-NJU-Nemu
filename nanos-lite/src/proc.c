@@ -72,14 +72,20 @@ void init_proc() {
 // 调度函数
 Context *schedule(Context *prev) {
   current->cp = prev;
+  // 简化调度：只运行 pcb[0]，不切换
+  // 这样可以测试单个用户进程
+  current = &pcb[0];
+  return current->cp;
+  
+  // 原来的调度逻辑（多进程时使用）：
   // 第一次调度时，current 是 pcb_boot，需要切换到 pcb[0]
   // 之后在 pcb[0] 和 pcb[1] 之间交替
-  if (current == &pcb_boot || current == &pcb[1]) {
-    current = &pcb[0];
-  } else {
-    current = &pcb[1];
-  }
-  return current->cp;
+  // if (current == &pcb_boot || current == &pcb[1]) {
+  //   current = &pcb[0];
+  // } else {
+  //   current = &pcb[1];
+  // }
+  // return current->cp;
 }
 
 // 函数的具体实现（放在文件末尾是可以的，只要前面有声明）
