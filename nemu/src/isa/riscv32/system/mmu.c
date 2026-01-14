@@ -41,14 +41,7 @@ paddr_t isa_mmu_translate(vaddr_t vaddr, int len, int type) {
   uint32_t pde = paddr_read(pde_addr, 4);
   
   // Check valid bit (bit 0)
-  if ((pde & 1) == 0) {
-    const char *type_str = (type == MEM_TYPE_IFETCH) ? "IFETCH" : 
-                           (type == MEM_TYPE_READ) ? "READ" : "WRITE";
-    printf("PDE not valid: vaddr=0x%08x, type=%s, vpn1=%d, pde_addr=0x%08x, pde=0x%08x, pgdir_base=0x%08x, PC=0x%08x\n", 
-        vaddr, type_str, vpn1, pde_addr, pde, pgdir_base, cpu.pc);
-    fflush(stdout);
-    assert(0);
-  }
+  assert((pde & 1) != 0);
   
   // Get page table base address from PDE.PPN (bits 31-10)
   paddr_t pgtab_base = (pde >> 10) << 12;
@@ -58,29 +51,13 @@ paddr_t isa_mmu_translate(vaddr_t vaddr, int len, int type) {
   uint32_t pte = paddr_read(pte_addr, 4);
   
   // Check valid bit (bit 0)
-  if ((pte & 1) == 0) {
-    const char *type_str = (type == MEM_TYPE_IFETCH) ? "IFETCH" : 
-                           (type == MEM_TYPE_READ) ? "READ" : "WRITE";
-    printf("PTE not valid: vaddr=0x%08x, type=%s, vpn0=%d, pte_addr=0x%08x, pte=0x%08x, PC=0x%08x\n", 
-        vaddr, type_str, vpn0, pte_addr, pte, cpu.pc);
-    fflush(stdout);
-    assert(0);
-  }
+  assert((pte & 1) != 0);
   
   // Get physical page number from PTE.PPN (bits 31-10)
   paddr_t ppn = (pte >> 10) << 12;
   
   // Construct physical address
   paddr_t paddr = ppn | offset;
-  
-  // For kernel addresses (>= 0x80000000), verify identical mapping
-  if (vaddr >= 0x80000000) {
-    if (paddr != vaddr) {
-      printf("Kernel mapping error: vaddr=0x%08x, paddr=0x%08x, PC=0x%08x\n", vaddr, paddr, cpu.pc);
-      fflush(stdout);
-      assert(0);
-    }
-  }
   
   return paddr;
 }
