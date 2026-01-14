@@ -42,10 +42,10 @@ paddr_t isa_mmu_translate(vaddr_t vaddr, int len, int type) {
   
   // Check valid bit (bit 0)
   if ((pde & 1) == 0) {
-    printf("PDE not valid: vaddr=0x%x, vpn1=%d, pde_addr=0x%x, pde=0x%x\n", 
-           vaddr, vpn1, pde_addr, pde);
+    Log("PDE not valid: vaddr=0x%x, vpn1=%d, pde_addr=0x%x, pde=0x%x, pgdir_base=0x%x", 
+        vaddr, vpn1, pde_addr, pde, pgdir_base);
+    assert(0);
   }
-  assert((pde & 1) != 0 && "Page directory entry not valid");
   
   // Get page table base address from PDE.PPN (bits 31-10)
   paddr_t pgtab_base = (pde >> 10) << 12;
@@ -55,7 +55,11 @@ paddr_t isa_mmu_translate(vaddr_t vaddr, int len, int type) {
   uint32_t pte = paddr_read(pte_addr, 4);
   
   // Check valid bit (bit 0)
-  assert((pte & 1) != 0 && "Page table entry not valid");
+  if ((pte & 1) == 0) {
+    Log("PTE not valid: vaddr=0x%x, vpn0=%d, pte_addr=0x%x, pte=0x%x", 
+        vaddr, vpn0, pte_addr, pte);
+    assert(0);
+  }
   
   // Get physical page number from PTE.PPN (bits 31-10)
   paddr_t ppn = (pte >> 10) << 12;
@@ -65,7 +69,10 @@ paddr_t isa_mmu_translate(vaddr_t vaddr, int len, int type) {
   
   // For kernel addresses, verify identical mapping
   if (vaddr < 0x80000000) {
-    assert(paddr == vaddr && "Kernel identical mapping violated");
+    if (paddr != vaddr) {
+      Log("Kernel mapping error: vaddr=0x%x, paddr=0x%x", vaddr, paddr);
+      assert(0);
+    }
   }
   
   return paddr;
