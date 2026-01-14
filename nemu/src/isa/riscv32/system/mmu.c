@@ -17,6 +17,47 @@
 #include <memory/vaddr.h>
 #include <memory/paddr.h>
 
+int isa_mmu_check(vaddr_t vaddr, int len, int type) {
+  // Check if Sv32 paging is enabled (satp.MODE == 1)
+  if (cpu.satp.sig.MODE == Sv32) {
+    return MMU_TRANSLATE;
+  }
+  return MMU_DIRECT;
+}
+
 paddr_t isa_mmu_translate(vaddr_t vaddr, int len, int type) {
-  return MEM_RET_FAIL;
+  // Sv32 two-level page table walk
+  
+  // Get page directory base address from satp.PPN
+  paddr_t pgdir_base = cpu.satp.sig.PPN << 12;
+  
+  // Extract VPN[1] (bits 31-22) and VPN[0] (bits 21-12)
+  uint32_t vpn1 = (vaddr >> 22) & 0x3FF;
+  uint32_t vpn0 = (vaddr >> 12) & 0x3FF;
+  uint32_t offset = vaddr & 0xFFF;
+  
+  // Read page directory entry (PDE)
+  paddr_t pde_addr = pgdir_base + vpn1 * 4;
+  uint32_t pde = paddr_read(pde_addr, 4);
+  
+  // Check valid bit (bit 0)
+  assert((pde & 1) != 0 && "Page directory entry not valid");
+  
+  // Get page table base address from PDE.PPN (bits 31-10)
+  paddr_t pgtab_base = (pde >> 10) << 12;
+  
+  // Read page table entry (PTE)
+  paddr_t pte_addr = pgtab_base + vpn0 * 4;
+  uint32_t pte = paddr_read(pte_addr, 4);
+  
+  // Check valid bit (bit 0)
+  assert((pte & 1) != 0 && "Page table entry not valid");
+  
+  // Get physical page number from PTE.PPN (bits 31-10)
+  paddr_t ppn = (pte >> 10) << 12;
+  
+  // Construct physical address
+  paddr_t paddr = ppn | offset;
+  
+  return paddr;
 }

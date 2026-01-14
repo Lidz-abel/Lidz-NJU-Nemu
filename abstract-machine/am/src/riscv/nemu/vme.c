@@ -67,6 +67,29 @@ void __am_switch(Context *c) {
 }
 
 void map(AddrSpace *as, void *va, void *pa, int prot) {
+  // Get page directory
+  PTE *pgdir = (PTE *)as->ptr;
+  
+  // Extract VPN[1] (bits 31-22) and VPN[0] (bits 21-12)
+  uintptr_t vaddr = (uintptr_t)va;
+  uintptr_t vpn1 = (vaddr >> 22) & 0x3FF;  // 10 bits
+  uintptr_t vpn0 = (vaddr >> 12) & 0x3FF;  // 10 bits
+  
+  // Get or create page directory entry
+  if ((pgdir[vpn1] & 1) == 0) {  // Check valid bit
+    // Allocate new page table
+    PTE *pgtab = (PTE *)pgalloc_usr(PGSIZE);
+    // Set PDE: PPN | flags (V=1, R=0, W=0, X=0 for page table pointer)
+    pgdir[vpn1] = ((uintptr_t)pgtab >> 2) | 1;
+  }
+  
+  // Get page table from PDE
+  PTE *pgtab = (PTE *)((pgdir[vpn1] >> 10) << 12);
+  
+  // Set page table entry
+  // PTE format: PPN (bits 31-10) | flags (bits 9-0)
+  // Flags: V|R|W|X|U|G|A|D|RSW (we set V|R|W|X = 0xF)
+  pgtab[vpn0] = ((uintptr_t)pa >> 2) | 0xF;  // V=1, R=1, W=1, X=1
 }
 
 Context *ucontext(AddrSpace *as, Area kstack, void *entry) {
