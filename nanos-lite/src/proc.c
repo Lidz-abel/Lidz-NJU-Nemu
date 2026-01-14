@@ -49,9 +49,15 @@ void init_proc() {
   // context_uload(&pcb[1], "/bin/hello", argv, envp);
   
   // 配置3: 测试 PAL 带 --skip 参数 (取消注释以测试)
-  char *pal_argv[] = {"/bin/pal", "--skip", NULL};
-  char *pal_envp[] = {NULL};
-  context_uload(&pcb[0], "/bin/pal", pal_argv, pal_envp);
+  // char *pal_argv[] = {"/bin/pal", "--skip", NULL};
+  // char *pal_envp[] = {NULL};
+  // context_uload(&pcb[0], "/bin/pal", pal_argv, pal_envp);
+  // context_kload(&pcb[1], hello_fun, "B");
+  
+  // 配置4: 测试 SYS_execve (exec-test)
+  char *exec_argv[] = {"/bin/exec-test", NULL};
+  char *exec_envp[] = {NULL};
+  context_uload(&pcb[0], "/bin/exec-test", exec_argv, exec_envp);
   context_kload(&pcb[1], hello_fun, "B");
   
   // 配置4: 直接启动 nterm (取消注释以测试)
