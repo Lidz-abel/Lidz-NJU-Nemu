@@ -51,6 +51,7 @@ void protect(AddrSpace *as) {
   as->pgsize = PGSIZE;
   // map kernel space
   memcpy(updir, kas.ptr, PGSIZE);
+  printf("protect: allocated page directory at 0x%08x\n", (unsigned int)(uintptr_t)updir);
 }
 
 void unprotect(AddrSpace *as) {
@@ -81,6 +82,10 @@ void map(AddrSpace *as, void *va, void *pa, int prot) {
   uintptr_t vpn1 = (vaddr >> 22) & 0x3FF;  // 10 bits
   uintptr_t vpn0 = (vaddr >> 12) & 0x3FF;  // 10 bits
   
+  // Debug: print mapping info
+  // printf("map: va=0x%08x, pa=0x%08x, pgdir=0x%08x, vpn1=%d, vpn0=%d\n", 
+  //        (unsigned int)vaddr, (unsigned int)(uintptr_t)pa, (unsigned int)(uintptr_t)pgdir, vpn1, vpn0);
+  
   // Get or create page directory entry
   if ((pgdir[vpn1] & 1) == 0) {  // Check valid bit
     // Allocate new page table
@@ -88,6 +93,8 @@ void map(AddrSpace *as, void *va, void *pa, int prot) {
     // Set PDE: (PPN << 10) | V
     // PPN = physical_address >> 12, so we shift left by 10 to get bits [31:10]
     pgdir[vpn1] = (((uintptr_t)pgtab >> 12) << 10) | 1;
+    // printf("  Created new page table at 0x%08x, PDE=0x%08x\n", 
+    //        (unsigned int)(uintptr_t)pgtab, pgdir[vpn1]);
   }
   
   // Get page table from PDE
