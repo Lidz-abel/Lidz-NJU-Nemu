@@ -137,6 +137,7 @@ Context *ucontext(AddrSpace *as, Area kstack, void *entry) {
   // 如果有地址空间，设置页目录
   if (as != NULL) {
     ctx->pdir = as->ptr;
+    printf("ucontext: set ctx->pdir = as->ptr = %p\n", as->ptr);
   }
   
   // 用户进程的 np 为 1 (USER) - 为PA4.4预留
