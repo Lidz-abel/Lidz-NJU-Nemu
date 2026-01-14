@@ -20,8 +20,10 @@ void do_syscall(Context *c) {
 
   switch (arg[0]) {
   case SYS_exit:
-    Log("SYS_exit with code %d", arg[1]);
-    naive_uload(NULL, "/bin/nterm");
+    Log("SYS_exit with code %d from process", arg[1]);
+    // 临时：halt 以便观察
+    halt(arg[1]);
+    // naive_uload(NULL, "/bin/nterm");
     break;
   case SYS_yield:
     yield();
