@@ -42,8 +42,10 @@ paddr_t isa_mmu_translate(vaddr_t vaddr, int len, int type) {
   
   // Check valid bit (bit 0)
   if ((pde & 1) == 0) {
-    printf("PDE not valid: vaddr=0x%08x, vpn1=%d, pde_addr=0x%08x, pde=0x%08x, pgdir_base=0x%08x\n", 
-        vaddr, vpn1, pde_addr, pde, pgdir_base);
+    const char *type_str = (type == MEM_TYPE_IFETCH) ? "IFETCH" : 
+                           (type == MEM_TYPE_READ) ? "READ" : "WRITE";
+    printf("PDE not valid: vaddr=0x%08x, type=%s, vpn1=%d, pde_addr=0x%08x, pde=0x%08x, pgdir_base=0x%08x, PC=0x%08x\n", 
+        vaddr, type_str, vpn1, pde_addr, pde, pgdir_base, cpu.pc);
     fflush(stdout);
     assert(0);
   }
@@ -57,8 +59,10 @@ paddr_t isa_mmu_translate(vaddr_t vaddr, int len, int type) {
   
   // Check valid bit (bit 0)
   if ((pte & 1) == 0) {
-    printf("PTE not valid: vaddr=0x%08x, vpn0=%d, pte_addr=0x%08x, pte=0x%08x\n", 
-        vaddr, vpn0, pte_addr, pte);
+    const char *type_str = (type == MEM_TYPE_IFETCH) ? "IFETCH" : 
+                           (type == MEM_TYPE_READ) ? "READ" : "WRITE";
+    printf("PTE not valid: vaddr=0x%08x, type=%s, vpn0=%d, pte_addr=0x%08x, pte=0x%08x, PC=0x%08x\n", 
+        vaddr, type_str, vpn0, pte_addr, pte, cpu.pc);
     fflush(stdout);
     assert(0);
   }
@@ -72,7 +76,7 @@ paddr_t isa_mmu_translate(vaddr_t vaddr, int len, int type) {
   // For kernel addresses, verify identical mapping
   if (vaddr < 0x80000000) {
     if (paddr != vaddr) {
-      printf("Kernel mapping error: vaddr=0x%08x, paddr=0x%08x\n", vaddr, paddr);
+      printf("Kernel mapping error: vaddr=0x%08x, paddr=0x%08x, PC=0x%08x\n", vaddr, paddr, cpu.pc);
       fflush(stdout);
       assert(0);
     }
