@@ -55,10 +55,13 @@ void init_proc() {
   // context_kload(&pcb[1], hello_fun, "B");
   
   // 配置4: 测试 SYS_execve (exec-test)
-  char *exec_argv[] = {"/bin/exec-test", NULL};
-  char *exec_envp[] = {NULL};
-  context_uload(&pcb[0], "/bin/exec-test", exec_argv, exec_envp);
-  context_kload(&pcb[1], hello_fun, "B");
+  // char *exec_argv[] = {"/bin/exec-test", NULL};
+  // char *exec_envp[] = {NULL};
+  // context_uload(&pcb[0], "/bin/exec-test", exec_argv, exec_envp);
+  // context_kload(&pcb[1], hello_fun, "B");
+  
+  // 配置5: 直接启动 nterm (取消注释以测试)
+  naive_uload(NULL, "/bin/nterm");
   
   // 配置4: 直接启动 nterm (取消注释以测试)
   // naive_uload(NULL, "/bin/nterm");
