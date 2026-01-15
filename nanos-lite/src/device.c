@@ -1,4 +1,5 @@
 #include <common.h>
+#include <proc.h>
 
 #if defined(MULTIPROGRAM) && !defined(TIME_SHARING)
 #define MULTIPROGRAM_YIELD() yield()
@@ -10,6 +11,9 @@
 
 static const char *keyname[256]
     __attribute__((used)) = {[AM_KEY_NONE] = "NONE", AM_KEYS(NAME)};
+
+// PA4.5: PCB数组的外部声明（在proc.c中定义）
+extern PCB pcb[4];
 
 size_t serial_write(const void *buf, size_t offset, size_t len) {
   MULTIPROGRAM_YIELD();
@@ -23,12 +27,22 @@ size_t events_read(void *buf, size_t offset, size_t len) {
   MULTIPROGRAM_YIELD();
   AM_INPUT_KEYBRD_T ev = io_read(AM_INPUT_KEYBRD);
   if (ev.keycode == AM_KEY_NONE) {
-    // static int count = 0;
-    // count++;
-    // if (count % 1000 == 0) {
-    //   Log("[events_read] No key event (count=%d)", count);
-    // }
     return 0;
+  }
+
+  // PA4.5: 处理F1/F2/F3按键切换前台程序
+  if (ev.keydown) {
+    switch (ev.keycode) {
+      case AM_KEY_F1:
+        set_fg_pcb(&pcb[0]);  // 切换到仙剑奇侠传
+        break;
+      case AM_KEY_F2:
+        set_fg_pcb(&pcb[1]);  // 切换到Flappy Bird
+        break;
+      case AM_KEY_F3:
+        set_fg_pcb(&pcb[2]);  // 切换到NSlider
+        break;
+    }
   }
 
   const char *key_name = keyname[ev.keycode];

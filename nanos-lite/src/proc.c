@@ -11,11 +11,22 @@ extern void context_uload(PCB *pcb, const char *filename, char *const argv[], ch
 //这就是你缺失的那一行声明：
 void context_kload(PCB *pcb, void (*func)(void *), void *arg); 
 
-static PCB pcb[MAX_NR_PROC] __attribute__((used)) = {};
+// PA4.5: 将pcb数组导出，以便device.c可以访问
+PCB pcb[MAX_NR_PROC] __attribute__((used)) = {};
 static PCB pcb_boot = {};
 PCB *current = NULL;
 
+// PA4.5: 前台程序管理
+// fg_pcb指向当前前台程序，与hello程序(pcb[3])分时运行
+PCB *fg_pcb = NULL;
+
 void switch_boot_pcb() { current = &pcb_boot; }
+
+// PA4.5: 切换前台程序
+void set_fg_pcb(PCB *pcb) {
+  fg_pcb = pcb;
+  Log("Switched foreground program to PCB %d", (int)(pcb - &pcb[0]));
+}
 
 // 线程函数
 void hello_fun(void *arg) {
@@ -34,13 +45,24 @@ void init_proc() {
 
   Log("Initializing processes...");
 
-  // PA4.4 最终测试：加载NTerm和hello两个用户进程
+  // PA4.5: 加载4个进程
+  // pcb[0]: 仙剑奇侠传 (PAL)
+  // pcb[1]: Flappy Bird
+  // pcb[2]: NSlider
+  // pcb[3]: hello (后台程序)
   char *argv[] = {NULL};
   char *envp[] = {NULL};
-  context_uload(&pcb[0], "/bin/nterm", argv, envp);
-  context_uload(&pcb[1], "/bin/hello", argv, envp);
   
-  Log("Loaded 2 processes: NTerm and hello");
+  context_uload(&pcb[0], "/bin/pal", argv, envp);
+  context_uload(&pcb[1], "/bin/bird", argv, envp);
+  context_uload(&pcb[2], "/bin/nslider", argv, envp);
+  context_uload(&pcb[3], "/bin/hello", argv, envp);
+  
+  // 默认前台程序是仙剑奇侠传
+  fg_pcb = &pcb[0];
+  
+  Log("Loaded 4 processes: PAL, Bird, NSlider, hello");
+  Log("Default foreground: PAL (press F1/F2/F3 to switch)");
 }
 
 // 调度函数
@@ -48,13 +70,16 @@ Context *schedule(Context *prev) {
   // 保存当前进程的上下文
   current->cp = prev;
   
-  // PA4.4 最终测试：轮转调度NTerm和hello
+  // PA4.5: 前台程序和hello程序分时运行
   if (current == &pcb_boot) {
-    current = &pcb[0];  // 首次切换到NTerm
-  } else if (current == &pcb[0]) {
-    current = &pcb[1];  // 从NTerm切换到hello
+    // 首次调度，切换到前台程序
+    current = fg_pcb;
+  } else if (current == fg_pcb) {
+    // 从前台程序切换到hello
+    current = &pcb[3];
   } else {
-    current = &pcb[0];  // 从hello切换回NTerm
+    // 从hello切换回前台程序
+    current = fg_pcb;
   }
   
   return current->cp;

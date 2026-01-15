@@ -17,7 +17,9 @@ typedef union {
 } PCB;
 
 extern PCB *current;
+extern PCB *fg_pcb;
 
 Context *schedule(Context *prev);
+void set_fg_pcb(PCB *pcb);
 
 #endif
