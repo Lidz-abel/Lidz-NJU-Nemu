@@ -2,6 +2,13 @@
 #include <fs.h>
 #include <proc.h>
 
+// ========== 修改开始 ==========
+// 定义PTE类型（用于BSS段bug修复中的页表查找）
+#ifdef HAS_VME
+typedef uintptr_t PTE;
+#endif
+// ========== 修改结束 ==========
+
 #ifdef __LP64__
 #define Elf_Ehdr Elf64_Ehdr
 #define Elf_Phdr Elf64_Phdr
@@ -187,22 +194,29 @@ void context_uload(PCB *pcb, const char *filename, char *const argv[], char *con
           
           void *pa;
           if (offset == 0) {
-            // 新页，需要分配
+            // 新页，需要分配并映射
             pa = new_page(1);
             map(&pcb->as, page_va, pa, 0);
+            // new_page(1) 已经清零了整个页，所以不需要额外清零
           } else {
-            // 页已经存在（在加载 filesz 时分配），需要找到物理地址
-            // 简化：通过页表查找（这里我们直接重新映射，因为 map 会覆盖）
-            // 实际上这个页已经映射了，我们只需要找到物理地址
-            // 为了简化，我们假设这种情况下页已经被正确映射和清零
-            // 跳过这部分，因为 new_page(1) 已经清零了整个页
-            va += to_zero;
-            remaining -= to_zero;
-            continue;
+            // 页已经存在（在加载 filesz 时分配）
+            // 需要找到物理地址并清零剩余部分
+            // 通过页表查找物理地址
+            PTE *pgdir = (PTE *)pcb->as.ptr;
+            uintptr_t vpn1 = ((uintptr_t)page_va >> 22) & 0x3FF;
+            uintptr_t vpn0 = ((uintptr_t)page_va >> 12) & 0x3FF;
+            
+            // 页表应该已经存在
+            assert((pgdir[vpn1] & 1) != 0);
+            PTE *pgtab = (PTE *)(((pgdir[vpn1] >> 10) << 12));
+            
+            // 页表项应该已经存在
+            assert((pgtab[vpn0] & 1) != 0);
+            pa = (void *)(((pgtab[vpn0] >> 10) << 12));
+            
+            // 清零BSS部分
+            memset(pa + offset, 0, to_zero);
           }
-          
-          // 清零（new_page 已经清零，但为了明确性还是写出来）
-          // memset(pa + offset, 0, to_zero);
           
           va += to_zero;
           remaining -= to_zero;

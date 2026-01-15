@@ -33,39 +33,71 @@ void init_proc() {
   switch_boot_pcb();
 
   Log("Initializing processes...");
-  // pcb[0]: NTerm (前台程序1)
-  // pcb[1]: Flappy Bird (前台程序2)
-  // pcb[2]: NSlider (前台程序3)
+  // ========== 修改开始 ==========
+  // pcb[0]: 仙剑奇侠传 (前台程序1) - 按F1切换
+  // pcb[1]: Flappy Bird (前台程序2) - 按F2切换
+  // pcb[2]: NSlider (前台程序3) - 按F3切换
   // pcb[3]: hello (后台程序)
+  // ========== 修改结束 ==========
   char *argv[] = {NULL};
   char *envp[] = {NULL};
   
-  context_uload(&pcb[0], "/bin/nterm", argv, envp);
+  // ========== 修改开始 ==========
+  context_uload(&pcb[0], "/bin/pal", argv, envp);     // 改为仙剑奇侠传
+  // ========== 修改结束 ==========
   context_uload(&pcb[1], "/bin/bird", argv, envp);
   context_uload(&pcb[2], "/bin/nslider", argv, envp);
   context_uload(&pcb[3], "/bin/hello", argv, envp);
   
-  // 默认前台程序是NTerm
+  // ========== 修改开始 ==========
+  // 默认前台程序是仙剑奇侠传
+  // ========== 修改结束 ==========
   fg_pcb = &pcb[0];
   
-  Log("Loaded 4 processes: NTerm, Bird, NSlider, hello");
-  Log("Default foreground: NTerm (press F1/F2/F3 to switch)");
+  // ========== 修改开始 ==========
+  Log("Loaded 4 processes: PAL, Bird, NSlider, hello");
+  Log("Default foreground: PAL (press F1/F2/F3 to switch)");
+  // ========== 修改结束 ==========
 }
 
 // 调度函数
+// ========== 修改开始 ==========
+// 修复说明：原来的调度逻辑使用指针比较 (current == fg_pcb)
+// 当fg_pcb通过F1/F2/F3改变后，这个比较会失败
+// 改用进程索引比较，更加可靠
+// ========== 修改结束 ==========
 Context *schedule(Context *prev) {
   // 保存当前进程的上下文
   current->cp = prev;
 
+  // ========== 修改开始 ==========
+  // 计算当前进程的索引
+  int current_idx = -1;
   if (current == &pcb_boot) {
+    current_idx = -1;  // boot进程
+  } else {
+    current_idx = current - &pcb[0];  // 计算pcb数组索引
+  }
+  
+  // 计算前台进程的索引
+  int fg_idx = fg_pcb - &pcb[0];
+  
+  // 调度逻辑：在前台程序和后台hello程序之间轮转
+  if (current_idx == -1) {
+    // 从boot进程切换到前台程序
     current = fg_pcb;
-  } else if (current == fg_pcb) {
-    // 从前台程序切换到hello
+  } else if (current_idx == fg_idx) {
+    // 当前是前台程序，切换到后台hello程序
     current = &pcb[3];
   } else {
-    // 从hello切换回前台程序
+    // 当前是后台程序，切换回前台程序
     current = fg_pcb;
   }
+  
+  // 添加调试日志
+  Log("[schedule] prev_idx=%d, fg_idx=%d, next_idx=%d", 
+      current_idx, fg_idx, (int)(current - &pcb[0]));
+  // ========== 修改结束 ==========
   
   return current->cp;
 }
