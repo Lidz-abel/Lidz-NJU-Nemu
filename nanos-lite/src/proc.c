@@ -46,23 +46,23 @@ void init_proc() {
   Log("Initializing processes...");
 
   // PA4.5: 加载4个进程
-  // pcb[0]: 仙剑奇侠传 (PAL)
-  // pcb[1]: Flappy Bird
-  // pcb[2]: NSlider
+  // pcb[0]: NTerm (前台程序1)
+  // pcb[1]: Flappy Bird (前台程序2)
+  // pcb[2]: NSlider (前台程序3)
   // pcb[3]: hello (后台程序)
   char *argv[] = {NULL};
   char *envp[] = {NULL};
   
-  context_uload(&pcb[0], "/bin/pal", argv, envp);
+  context_uload(&pcb[0], "/bin/nterm", argv, envp);
   context_uload(&pcb[1], "/bin/bird", argv, envp);
   context_uload(&pcb[2], "/bin/nslider", argv, envp);
   context_uload(&pcb[3], "/bin/hello", argv, envp);
   
-  // 默认前台程序是仙剑奇侠传
+  // 默认前台程序是NTerm
   fg_pcb = &pcb[0];
   
-  Log("Loaded 4 processes: PAL, Bird, NSlider, hello");
-  Log("Default foreground: PAL (press F1/F2/F3 to switch)");
+  Log("Loaded 4 processes: NTerm, Bird, NSlider, hello");
+  Log("Default foreground: NTerm (press F1/F2/F3 to switch)");
 }
 
 // 调度函数

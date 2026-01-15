@@ -34,7 +34,7 @@ size_t events_read(void *buf, size_t offset, size_t len) {
   if (ev.keydown) {
     switch (ev.keycode) {
       case AM_KEY_F1:
-        set_fg_pcb(&pcb[0]);  // 切换到仙剑奇侠传
+        set_fg_pcb(&pcb[0]);  // 切换到NTerm
         break;
       case AM_KEY_F2:
         set_fg_pcb(&pcb[1]);  // 切换到Flappy Bird
