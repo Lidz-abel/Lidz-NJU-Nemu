@@ -27,21 +27,6 @@ word_t isa_raise_intr(word_t NO, vaddr_t epc) {
 }
 
 word_t isa_query_intr() {
-  // 调试：检查中断状态
-  static int check_count = 0;
-  static int last_intr = 0;
-  static int last_mie = 0;
-  
-  // 只在状态变化时打印
-  if (cpu.INTR != last_intr || cpu.mstatus.sig.MIE != last_mie) {
-    if (check_count < 50) {
-      printf("isa_query_intr #%d: INTR=%d->%d, MIE=%d->%d\n", 
-             ++check_count, last_intr, cpu.INTR, last_mie, cpu.mstatus.sig.MIE);
-    }
-    last_intr = cpu.INTR;
-    last_mie = cpu.mstatus.sig.MIE;
-  }
-  
   if(cpu.INTR&&cpu.mstatus.sig.MIE){
     cpu.INTR=0;
     return INTR_TIMER;

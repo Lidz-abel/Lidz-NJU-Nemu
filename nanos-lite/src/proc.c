@@ -34,34 +34,27 @@ void init_proc() {
 
   Log("Initializing processes...");
 
-  // PA4.4 测试：单个用户进程 + 定时器中断
+  // PA4.4 Task 9: 测试两个用户进程的抢占式调度
   char *argv[] = {NULL};
   char *envp[] = {NULL};
   context_uload(&pcb[0], "/bin/hello", argv, envp);
+  context_uload(&pcb[1], "/bin/hello", argv, envp);
+  
+  Log("Loaded 2 processes: pcb[0] and pcb[1]");
 }
 
 // 调度函数
 Context *schedule(Context *prev) {
-  // 调试：打印调度信息
-  static int sched_count = 0;
-  if (sched_count < 5) {
-    printf("schedule #%d: current=%p, prev=%p, prev->mstatus=0x%x, MIE=%d\n", 
-           ++sched_count, current, prev, prev ? prev->mstatus : 0, prev ? ((prev->mstatus >> 3) & 1) : 0);
-  }
-  
   // 保存当前进程的上下文
   current->cp = prev;
   
-  // PA4.4 测试：如果当前是pcb_boot，切换到pcb[0]；否则保持不变
+  // PA4.4 Task 9: 轮转调度 - 在两个进程之间切换
   if (current == &pcb_boot) {
     current = &pcb[0];
-  }
-  
-  // 返回当前进程的上下文
-  if (sched_count <= 5) {
-    printf("schedule #%d: returning current=%p, cp=%p, cp->mstatus=0x%x, MIE=%d\n", 
-           sched_count, current, current->cp, current->cp ? current->cp->mstatus : 0, 
-           current->cp ? ((current->cp->mstatus >> 3) & 1) : 0);
+  } else if (current == &pcb[0]) {
+    current = &pcb[1];
+  } else {
+    current = &pcb[0];
   }
   
   return current->cp;

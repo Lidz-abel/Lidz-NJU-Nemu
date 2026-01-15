@@ -16,13 +16,6 @@ Context* __am_irq_handle(Context *c) {
   if (user_handler) {
     Event ev = {0};
     
-    // 调试：检查中断状态
-    static int irq_count = 0;
-    if (irq_count < 5) {
-      printf("__am_irq_handle #%d: mcause=0x%x, mstatus=0x%x, MIE=%d, MPIE=%d\n", 
-             ++irq_count, c->mcause, c->mstatus, (c->mstatus >> 3) & 1, (c->mstatus >> 7) & 1);
-    }
-    
     // RISC-V 异常号检查
     switch (c->mcause) {
       case 11: // 0x0b: Environment call from M-mode
@@ -32,11 +25,6 @@ Context* __am_irq_handle(Context *c) {
         } else {
           ev.event = EVENT_SYSCALL;
         }
-        
-        // 【关键修改】
-        // 既然你的 NEMU 硬件实现已经让 mepc 指向了下一条指令
-        // 这里就 ❌ 不要 ❌ 再执行 c->mepc += 4 了
-        // 否则会跳过 user 程序中的一条指令
         break;
 
       case 0x80000007: // Timer interrupt (RISC-V machine timer interrupt)
@@ -51,12 +39,6 @@ Context* __am_irq_handle(Context *c) {
     // 调用 Nanos-lite 注册的回调函数
     c = user_handler(ev, c);
     assert(c != NULL);
-    
-    // 调试：检查返回的上下文
-    if (irq_count <= 5) {
-      printf("__am_irq_handle returning: mstatus=0x%x, MIE=%d, MPIE=%d\n", 
-             c->mstatus, (c->mstatus >> 3) & 1, (c->mstatus >> 7) & 1);
-    }
   }
 
   // 在返回前切换地址空间
