@@ -36,7 +36,7 @@ void init_proc() {
   // ========== 修改开始 ==========
   // pcb[0]: 仙剑奇侠传 (前台程序1) - 按F1切换
   // pcb[1]: Flappy Bird (前台程序2) - 按F2切换
-  // pcb[2]: NSlider (前台程序3) - 按F3切换
+  // pcb[2]: Menu (前台程序3) - 按F3切换 (NSlider需要slides文件)
   // pcb[3]: hello (后台程序)
   // ========== 修改结束 ==========
   char *argv[] = {NULL};
@@ -46,7 +46,7 @@ void init_proc() {
   context_uload(&pcb[0], "/bin/pal", argv, envp);     // 仙剑奇侠传
   // ========== 修改结束 ==========
   context_uload(&pcb[1], "/bin/bird", argv, envp);
-  context_uload(&pcb[2], "/bin/nslider", argv, envp);
+  context_uload(&pcb[2], "/bin/menu", argv, envp);    // 改为menu
   context_uload(&pcb[3], "/bin/hello", argv, envp);
   
   // ========== 修改开始 ==========
@@ -55,7 +55,7 @@ void init_proc() {
   fg_pcb = &pcb[0];
   
   // ========== 修改开始 ==========
-  Log("Loaded 4 processes: PAL, Bird, NSlider, hello");
+  Log("Loaded 4 processes: PAL, Bird, Menu, hello");
   Log("Default foreground: PAL (press F1/F2/F3 to switch)");
   // ========== 修改结束 ==========
 }
