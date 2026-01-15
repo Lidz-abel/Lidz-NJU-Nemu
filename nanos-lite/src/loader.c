@@ -170,10 +170,30 @@ void context_uload(PCB *pcb, const char *filename, char *const argv[], char *con
         // 计算本页要读取的字节数
         size_t to_read = (PGSIZE - offset < remaining) ? (PGSIZE - offset) : remaining;
         
-        // 分配物理页
-        void *pa = new_page(1);
-        // 建立映射
-        map(&pcb->as, page_va, pa, 0);
+        // ========== 修改开始 ==========
+        // 检查页是否已经被映射（避免重复映射）
+        PTE *pgdir = (PTE *)pcb->as.ptr;
+        uintptr_t vpn1 = ((uintptr_t)page_va >> 22) & 0x3FF;
+        uintptr_t vpn0 = ((uintptr_t)page_va >> 12) & 0x3FF;
+        
+        void *pa;
+        if ((pgdir[vpn1] & 1) == 0) {
+          // 页表不存在，需要分配新页
+          pa = new_page(1);
+          map(&pcb->as, page_va, pa, 0);
+        } else {
+          // 页表存在，检查页表项
+          PTE *pgtab = (PTE *)(((pgdir[vpn1] >> 10) << 12));
+          if ((pgtab[vpn0] & 1) == 0) {
+            // 页表项不存在，需要分配新页
+            pa = new_page(1);
+            map(&pcb->as, page_va, pa, 0);
+          } else {
+            // 页已经映射，获取物理地址
+            pa = (void *)(((pgtab[vpn0] >> 10) << 12));
+          }
+        }
+        // ========== 修改结束 ==========
         
         // 读取数据到物理页
         fs_read(fd, pa + offset, to_read);
