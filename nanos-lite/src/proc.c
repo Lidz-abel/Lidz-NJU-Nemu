@@ -43,9 +43,7 @@ void init_proc() {
   char *envp[] = {NULL};
   
   // ========== 修改开始 ==========
-  // 临时测试：先用NTerm验证调度逻辑是否正确
-  context_uload(&pcb[0], "/bin/nterm", argv, envp);  // 临时改回NTerm测试
-  // context_uload(&pcb[0], "/bin/pal", argv, envp);     // PAL有问题，暂时注释
+  context_uload(&pcb[0], "/bin/pal", argv, envp);     // 仙剑奇侠传
   // ========== 修改结束 ==========
   context_uload(&pcb[1], "/bin/bird", argv, envp);
   context_uload(&pcb[2], "/bin/nslider", argv, envp);
@@ -57,8 +55,8 @@ void init_proc() {
   fg_pcb = &pcb[0];
   
   // ========== 修改开始 ==========
-  Log("Loaded 4 processes: NTerm(test), Bird, NSlider, hello");
-  Log("Default foreground: NTerm (press F1/F2/F3 to switch)");
+  Log("Loaded 4 processes: PAL, Bird, NSlider, hello");
+  Log("Default foreground: PAL (press F1/F2/F3 to switch)");
   // ========== 修改结束 ==========
 }
 
