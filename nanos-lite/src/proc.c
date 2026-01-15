@@ -34,13 +34,12 @@ void init_proc() {
 
   Log("Initializing processes...");
 
-  // PA4.4 Task 9: 测试两个用户进程的抢占式调度
+  // PA4.4 Task 12: 最终集成测试 - NTerm
   char *argv[] = {NULL};
   char *envp[] = {NULL};
-  context_uload(&pcb[0], "/bin/hello", argv, envp);
-  context_uload(&pcb[1], "/bin/hello", argv, envp);
+  context_uload(&pcb[0], "/bin/nterm", argv, envp);
   
-  Log("Loaded 2 processes: pcb[0] and pcb[1]");
+  Log("Loaded NTerm process");
 }
 
 // 调度函数
@@ -48,12 +47,8 @@ Context *schedule(Context *prev) {
   // 保存当前进程的上下文
   current->cp = prev;
   
-  // PA4.4 Task 9: 轮转调度 - 在两个进程之间切换
+  // PA4.4 Task 12: 单进程调度（NTerm）
   if (current == &pcb_boot) {
-    current = &pcb[0];
-  } else if (current == &pcb[0]) {
-    current = &pcb[1];
-  } else {
     current = &pcb[0];
   }
   
