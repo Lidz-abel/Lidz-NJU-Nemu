@@ -30,7 +30,6 @@ int main() {
   Log("Finish initialization");
 
 #ifdef HAS_CTE
-  // PA4.4: 启用中断以支持抢占式多任务
   iset(true);
   Log("Interrupts enabled");
   yield();
