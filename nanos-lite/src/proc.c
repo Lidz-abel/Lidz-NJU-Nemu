@@ -45,9 +45,6 @@ void init_proc() {
   context_uload(&pcb[2], "/bin/menu", argv, envp);   //我们展示menu
   context_uload(&pcb[3], "/bin/hello", argv, envp);
   
-  // ========== 修改开始 ==========
-  // 默认前台程序是仙剑奇侠传
-  // ========== 修改结束 ==========
   fg_pcb = &pcb[0];
   
   Log("Loaded 4 processes: PAL, Bird, Menu, hello");
