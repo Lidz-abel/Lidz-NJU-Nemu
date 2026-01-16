@@ -42,8 +42,8 @@ void init_proc() {
   
   context_uload(&pcb[0], "/bin/pal", argv, envp);     // 仙剑奇侠传
   context_uload(&pcb[1], "/bin/bird", argv, envp);
-  context_uload(&pcb[2], "/bin/hello", argv, envp);   //我们展示menu
-  context_uload(&pcb[3], "/bin/nemu", argv, envp);
+  context_uload(&pcb[2], "/bin/nemu", argv, envp);   //我们展示menu
+  context_uload(&pcb[3], "/bin/hello", argv, envp);
   
   fg_pcb = &pcb[0];
   
