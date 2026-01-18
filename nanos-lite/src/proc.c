@@ -35,19 +35,19 @@ void init_proc() {
   Log("Initializing processes...");
   // pcb[0]: 仙剑奇侠传 (前台程序1) - 按F1切换
   // pcb[1]: Flappy Bird (前台程序2) - 按F2切换
-  // pcb[2]: Menu (前台程序3) - 按F3切换 
+  // pcb[2]: Flappy Bird (前台程序3) - 按F3切换 
   // pcb[3]: hello (后台程序)
   char *argv[] = {NULL};
   char *envp[] = {NULL};
   
   context_uload(&pcb[0], "/bin/pal", argv, envp);     // 仙剑奇侠传
   context_uload(&pcb[1], "/bin/bird", argv, envp);
-  context_uload(&pcb[2], "/bin/bird", argv, envp);   //我们展示menu
+  context_uload(&pcb[2], "/bin/bird", argv, envp);   //我们展示bird
   context_uload(&pcb[3], "/bin/hello", argv, envp);
   
   fg_pcb = &pcb[0];
   
-  Log("Loaded 4 processes: PAL, Bird, Menu, hello");
+  Log("Loaded 4 processes: PAL, Bird, Bird, hello");
   Log("Default foreground: PAL (press F1/F2/F3 to switch)");
 }
 

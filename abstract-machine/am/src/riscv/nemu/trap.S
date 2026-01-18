@@ -2,12 +2,9 @@
 
 .globl __am_asm_trap
 __am_asm_trap:
-  # 1. 在当前栈上分配空间
   addi sp, sp, -CONTEXT_SIZE
-
-  # 2. 保存通用寄存器 (gpr[1] ~ gpr[31])
   sw ra, 1*4(sp)
-  sw sp, 2*4(sp)  # 保存栈指针的值
+  sw sp, 2*4(sp)  
   sw gp, 3*4(sp)
   sw tp, 4*4(sp)
   sw t0, 5*4(sp)
@@ -37,46 +34,31 @@ __am_asm_trap:
   sw t4, 29*4(sp)
   sw t5, 30*4(sp)
   sw t6, 31*4(sp)
-
-  # 3. 保存 CSR
   csrr t0, mcause
   csrr t1, mstatus
   csrr t2, mepc
-
-  sw t0, 32*4(sp) # mcause
-  sw t1, 33*4(sp) # mstatus
-  sw t2, 34*4(sp) # mepc
-
-  # 4. 保存 pdir (从 satp 寄存器获取当前页目录)
+  sw t0, 32*4(sp) 
+  sw t1, 33*4(sp) 
+  sw t2, 34*4(sp) 
   csrr t0, satp
-  slli t0, t0, 12  # satp.PPN << 12 = 页目录物理地址
-  sw t0, 37*4(sp) # pdir
+  slli t0, t0, 12  
+  sw t0, 37*4(sp)  
   
-  # 填充其他占位符
   sw x0, 35*4(sp) # mscratch
   sw x0, 36*4(sp) # np
 
-  # 5. 调用 C 语言处理函数
-  mv a0, sp       # 参数1：当前的 Context 指针
+  mv a0, sp       
   jal __am_irq_handle
 
-  # 6. 恢复栈指针 (a0 是 handle 返回的新 Context 指针)
   mv sp, a0
 
-  # 7. 恢复 CSR
   lw t1, 33*4(sp) # mstatus
   lw t2, 34*4(sp) # mepc
-  
-  # 调试：打印mstatus的值
-  # 注意：这里不能使用printf，因为会破坏寄存器
-  # 我们只能在C代码中添加调试
   
   csrw mstatus, t1
   csrw mepc, t2
 
-  # 8. 恢复通用寄存器
   lw ra, 1*4(sp)
-  # lw sp, 2*4(sp) # 注意：千万不要在这里恢复 sp
   lw gp, 3*4(sp)
   lw tp, 4*4(sp)
   lw t0, 5*4(sp)
@@ -107,6 +89,5 @@ __am_asm_trap:
   lw t5, 30*4(sp)
   lw t6, 31*4(sp)
 
-  # 9. 释放栈空间并返回
   addi sp, sp, CONTEXT_SIZE
   mret
